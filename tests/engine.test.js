@@ -185,7 +185,7 @@ test('P0-07: exklusive Paare sperren die Einstufung, abhängige nur ohne Begrün
   f.entscheidungen = { PP3: { lvl: 'P' }, BP4: { lvl: 'P' } };
   let b = E.bewerten(f);
   assert.equal(b.status, 'ausstehend'); assert.ok(b.konflikte.some(k => k.id === 'PP3+BP4'));
-  f.entscheidungen = { PVS1: { lvl: 'VS' }, PP3: { lvl: 'S' } };
+  f.entscheidungen = { PVS1: { lvl: 'VS' }, PP3: { lvl: 'S', why: 'REVEL 0,95 (Testwert)' } };
   b = E.bewerten(f); assert.equal(b.status, 'ausstehend');
   f.konfliktNotizen['PVS1+PP3'] = 'PP3 aus unabhängiger Spleißvorhersage für ein anderes Exon';
   b = E.bewerten(f); assert.equal(b.status, 'berechnet');
@@ -261,4 +261,30 @@ test('P1-06: SpliceAI nur mit allen vier Werten, REVEL nur 0–1', () => {
   j[0].transcript_consequences[0].spliceai = { DS_AG: 0, DS_AL: 0, DS_DG: '', DS_DL: 0.5 };
   assert.equal(E.werteVepAus(j, {}).sai, null);
   assert.equal(E.werteVepAus(VEP, {}).sai, 0.16);
+});
+
+// ---------- P1-04 / P1-05 / P1-08 ----------
+test('P1-04: gnomAD-Filter werden gemeldet und verhindern einen BA1-Vorschlag', () => {
+  const res = { status: 200, json: { data: { variant: { variant_id: '1-1000-A-G', flags: ['LCR'], exome: { filters: ['AS_VQSR'] }, genome: { filters: [] },
+    joint: { ac: 7000, an: 100000, homozygote_count: 10, faf95: { popmax: 0.06, popmax_population: 'nfe' }, populations: [{ id: 'nfe', ac: 7000, an: 100000 }] } } } } };
+  const g = E.werteGnomadAus(res, '1-1000-A-G');
+  assert.deepEqual(g.filter.exome, ['AS_VQSR']);
+  assert.match(g.hinweise.join(' '), /AS_VQSR/);
+  const f = fallMit({ id: '1-1000-A-G', gn: g });
+  const r = E.regeln(f);
+  assert.equal(r.vorschlaege.BA1, undefined);
+  assert.ok(r.beobachtungen.some(o => o.id === 'BA1' && /Filter/.test(o.text)));
+});
+test('P1-05: FAF95 größer als die Gruppenfrequenz wird als Widerspruch gemeldet', () => {
+  const f = fallMit({ werte: { af: { v: 0.001, src: 'manuell' }, faf: { v: 0.01, src: 'manuell' } } });
+  assert.ok(E.regeln(f).beobachtungen.some(o => /größer als die höchste Gruppenfrequenz/.test(o.text)));
+});
+test('P1-08: Stärke über dem Standard nur mit Begründung', () => {
+  const f = fallMit({});
+  f.entscheidungen = { PM2: { lvl: 'VS' } };
+  assert.match(E.bewerten(f).sperren.join(' '), /PM2 sehr stark .*Begründung/);
+  f.entscheidungen.PM2.why = 'Profil XY erlaubt PM2 sehr stark';
+  assert.equal(E.bewerten(f).status, 'berechnet');
+  f.entscheidungen = { PS3: { lvl: 'M' } };
+  assert.equal(E.bewerten(f).status, 'berechnet', 'Abschwächen braucht keine Begründung');
 });

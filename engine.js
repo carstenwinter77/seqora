@@ -15,7 +15,7 @@
 (function (root) {
 'use strict';
 
-const ENGINE_VERSION = '1.0.0';
+const ENGINE_VERSION = '1.1.0';
 const REGELWERK = {
   id: 'allgemein',
   version: '2026-12-08',
@@ -26,6 +26,7 @@ const REGELWERK = {
 // ---------- Kriterien ----------
 const LV = { VS: 'sehr stark', S: 'stark', M: 'moderat', P: 'unterstützend', SA: 'alleinstehend' };
 const PTS = { VS: 8, S: 4, M: 2, P: 1 };
+const RANG = { P: 1, M: 2, S: 3, VS: 4 };
 const MISS = 'missense_variant';
 const LOF = ['stop_gained', 'frameshift_variant', 'splice_donor_variant', 'splice_acceptor_variant', 'start_lost'];
 const INFR = ['inframe_deletion', 'inframe_insertion', 'stop_lost'];
@@ -297,6 +298,11 @@ function werteGnomadAus(res, erwartet) {
     r.fafAN = fp && istZahl(fp.an) ? fp.an : null;
     r.hom = istZahl(part.homozygote_count) ? part.homozygote_count : null;
     if (r.hom === null) r.hinweise.push('Homozygotenzahl nicht geliefert.');
+    // Qualitätsfilter und Hinweise von gnomAD (z. B. AC0, AS_VQSR, LCR)
+    const fl = Array.isArray(v.flags) ? v.flags : [], fe = (v.exome && v.exome.filters) || [], fg = (v.genome && v.genome.filters) || [];
+    r.filter = { flags: fl, exome: fe, genome: fg, geprueft: Array.isArray(v.flags) || !!(v.exome && v.exome.filters) || !!(v.genome && v.genome.filters) };
+    if (fe.length || fg.length || fl.length) r.hinweise.push(`gnomAD-Filter/Hinweise: ${[...fe.map(x => 'Exom ' + x), ...fg.map(x => 'Genom ' + x), ...fl].join(', ')}.`);
+    if (r.faf !== null && r.af !== null && r.faf > r.af * 1.0001) r.hinweise.push('FAF95 ist größer als die höchste Gruppenfrequenz – Werte widersprüchlich.');
     return r;
   }
   const errs = (j.errors || []).map(e => e && e.message);
@@ -359,6 +365,7 @@ function regeln(f) {
     const an = faf !== null ? gn.fafAN : (gn.grpmax && gn.grpmax.an);
     if (ausnahme) B('BA1', `${fl} ${fmt(fv)} > ${ba1}, aber das Allel steht auf der BA1-Ausnahmeliste (${ausnahme.gen} ${ausnahme.hgvs}; ${BA1_AUSNAHMEN.quelle}). BA1 wird nicht angewendet.`);
     else if (!freqAusGnomad || !bestaetigt) B('BA1', `${fl} ${fmt(fv)} > ${ba1} – Wert nicht aus einem bestätigten gnomAD-Abruf. BA1 bitte selbst prüfen (Population, Kennzahl, mindestens ${STANDARD.ba1MinAN} Allele).`);
+    else if (gn.filter && (gn.filter.exome.length || gn.filter.genome.length || gn.filter.flags.length)) B('BA1', `${fl} ${fmt(fv)} > ${ba1}, aber gnomAD meldet Filter/Hinweise (${[...gn.filter.exome, ...gn.filter.genome, ...gn.filter.flags].join(', ')}). BA1 bitte selbst prüfen.`);
     else if (!istZahl(an) || an < STANDARD.ba1MinAN) B('BA1', `${fl} ${fmt(fv)} > ${ba1}, aber Allelzahl der Gruppe ${an ?? 'unbekannt'} < ${STANDARD.ba1MinAN}. BA1 nicht automatisch.`);
     else vor.BA1 = { lvl: 'SA', why: `${fl} ${fmt(fv)} > ${ba1}${f.grenzen.ba1.src === 'manuell' ? ' (Grenzwert manuell gesetzt)' : ''} (gnomAD, ${an} Allele in der Gruppe)`, quelle: 'gnomad' };
   }
@@ -381,6 +388,7 @@ function regeln(f) {
   } else if (afSrc === 'manuell' && af === 0) {
     B('PM2', 'Häufigkeit 0 manuell eingetragen – kein belegtes Nichtvorkommen, daher kein PM2-Vorschlag.');
   }
+  if (faf !== null && af !== null && faf > af * 1.0001) B('BA1', `FAF95 (${fmt(faf)}) ist größer als die höchste Gruppenfrequenz (${fmt(af)}) – bitte Werte prüfen.`);
   if (istZahl(hom) && hom > 0) B('BS2', `${hom} Homozygote in gnomAD. BS2 nur, wenn gesunder Phänotyp im relevanten Alter und vollständige Penetranz belegt sind.`);
 
   // --- Art der Variante ---
@@ -498,6 +506,10 @@ function bewerten(f) {
   if (!f.input) sperren.push('Noch keine Variante eingegeben.');
   else if (f.modus !== 'beispiel' && f.status !== 'bestaetigt') sperren.push('Variante noch nicht über „Daten automatisch laden“ bestätigt (Allel, Transkript).');
   if (f.input && !f.kontext.inh) sperren.push('Erbgang angeben (auch „unbekannt“ ist möglich).');
+  for (const [id, m] of Object.entries(f.entscheidungen)) {
+    const c = C(id); if (!c || !m || !m.lvl || m.lvl === 'off' || m.lvl === 'SA') continue;
+    if (RANG[m.lvl] > RANG[c.def] && String(m.why || '').trim().length < 5) sperren.push(`${id} ${LV[m.lvl]} liegt über der Standardstärke (${LV[c.def]}) – Begründung angeben.`);
+  }
   for (const k of kon) if (!k.geloest) sperren.push(k.art === 'exklusiv' ? `Konflikt ${k.kriterien.join(' + ')}: ${k.text} Eines davon abwählen.` : `Konflikt ${k.kriterien.join(' + ')}: ${k.text}`);
   if (f.input && !Object.keys(e).length && !sperren.length) sperren.push('Noch keine Kriterien bewertet.');
   const hinweise = [];

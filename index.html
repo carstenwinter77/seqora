@@ -92,6 +92,7 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
     <h2 class="step" id="h1s" data-help-slot="v" data-help-label="Variante"><i>1</i>Variante</h2>
     <input id="q" class="big" style="margin-top:14px" placeholder="z. B. BRCA1:c.181T>G  oder  17-43106487-A-C  oder  rs28897672" autocomplete="off" spellcheck="false" aria-label="Variante">
     <div class="hint" style="margin-top:6px">Gängige Schreibweisen: Gen:c. (BRCA1:c.181T>G), Transkript:c. (NM_007294.4:c.181T>G), GRCh38-Position (17-43106487-A-C oder chr17:43106487 A>C), rsID. Die Art der Variante wird erkannt.</div>
+    <div class="hint" style="margin-top:4px">Beim Laden geht nur die Variante an Ensembl und gnomAD – keine Notiz, keine Erkrankung, keine Patientendaten. Gespeichert wird nur auf „Speichern“, und nur in diesem Browser.</div>
     <div class="detected" id="detected" aria-live="polite" data-private></div>
     <div class="lab">Erbgang <span class="hint" style="font-weight:400">(Pflichtangabe, auch „unbekannt“ möglich)</span></div>
     <div class="chips" id="inhChips" role="group" aria-label="Erbgang"></div>
@@ -444,6 +445,7 @@ function renderCrits(b){
       if(a&&!m)why=`<b>Vorschlag aus den Daten:</b> ${esc(a.why)}`;
       else if(a&&m)why=`<b>Manuell entschieden.</b> Vorschlag aus den Daten wäre: ${esc(LV[a.lvl])} – ${esc(a.why)} · <button class="chip" style="min-height:28px;font-size:13px" data-undo="${id}">Vorschlag wiederherstellen</button>`;
       else if(m)why=`<b>Manuell entschieden.</b>`;
+      if(m&&m.lvl!=='off')why+=`<label class="f" style="margin-top:6px"><span style="font-size:13px">Begründung / Quelle${m.lvl!=='SA'&&E.staerken(id).indexOf(m.lvl)>E.staerken(id).indexOf(c.def)?' (Pflicht, Stärke über Standard)':' (optional)'}</span><input data-why="${id}" value="${esc(m.why||'')}"></label>`;
       if(beo[id])why+=(why?'<br>':'')+beo[id].map(t=>`<span class="obs">Hinweis (nicht gewertet): ${esc(t)}</span>`).join('<br>');
       rows+=`<div class="q ${c.side}${on?' on':''}${fits||showAll?'':' qhide'}"><div class="qt"><p>${esc(id==='BA1'?`Häufiger als der BA1-Grenzwert (${fall.grenzen.ba1.v}) in einer Population?`:c.text)}</p><span class="code">${id}</span></div><div class="ans"><button class="chip" data-id="${id}" data-l="off" aria-pressed="${!on&&!!m}">Nein</button>${yes}</div>${why?`<div class="why">${why}</div>`:''}</div>`;
     }
@@ -561,7 +563,7 @@ async function ladeFall(f,signal){
   update();
   // 3. gnomAD für genau dieses Allel
   st('gnomAD v4 wird abgefragt …',null,f);f.src.gnomad={status:'laedt'};
-  const GQ=`query($id:String,$rs:String){variant(variantId:$id,rsid:$rs,dataset:gnomad_r4){variant_id rsids
+  const GQ=`query($id:String,$rs:String){variant(variantId:$id,rsid:$rs,dataset:gnomad_r4){variant_id rsids flags exome{filters} genome{filters}
  joint{ac an homozygote_count faf95{popmax popmax_population} populations{id ac an homozygote_count}}}}`;
   const gq=vars=>getJson(GNOMAD,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:GQ,variables:vars})},signal);
   let g;
@@ -629,12 +631,16 @@ $('note').addEventListener('input',()=>{fall.notiz=$('note').value;$('report').v
 $('konfl').addEventListener('input',e=>{const i=e.target.closest('[data-kf]');if(!i)return;fall.konfliktNotizen[i.dataset.kf]=i.value;const b=E.bewerten(fall);letzte=b;
   // Eingabefeld nicht neu zeichnen (Fokus bleibt), nur Ergebnis aktualisieren
   const keep=i.dataset.kf,pos=i.selectionStart;renderResult(b);const n=$('konfl').querySelector(`[data-kf="${keep}"]`);if(n){n.focus();n.setSelectionRange(pos,pos)}});
-$('crits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.undo){delete fall.entscheidungen[b.dataset.undo]}
+$('crits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;let fokus=null;
+  if(b.dataset.undo){delete fall.entscheidungen[b.dataset.undo];fokus=`[data-id="${b.dataset.undo}"][data-l="off"]`}
   else if(b.dataset.id){const id=b.dataset.id,l=b.dataset.l,cur=fall.entscheidungen[id];
-    if(cur&&cur.lvl===l)delete fall.entscheidungen[id];else fall.entscheidungen[id]={lvl:l,why:cur?.why||''}}
+    if(cur&&cur.lvl===l)delete fall.entscheidungen[id];else fall.entscheidungen[id]={lvl:l,why:cur?.why||''};fokus=`[data-id="${id}"][data-l="${l}"]`}
   else return;
-  update()});
+  update();
+  // Fokus nach dem Neuzeichnen auf derselben Schaltfläche halten (Tastaturbedienung)
+  const n=fokus&&$('crits').querySelector(fokus);if(n)n.focus({preventScroll:true})});
+$('crits').addEventListener('input',e=>{const i=e.target.closest('[data-why]');if(!i)return;const m=fall.entscheidungen[i.dataset.why];if(!m)return;m.why=i.value;
+  const b=E.bewerten(fall);letzte=b;renderResult(b)});
 $('toggleAll').addEventListener('click',()=>{showAll=!showAll;update()});
 $('mbar').addEventListener('click',()=>$('result').scrollIntoView({behavior:'smooth'}));
 $('reset').addEventListener('click',()=>{neuerFall('');$('detected').innerHTML='';zeigeFall();update()});
@@ -648,6 +654,8 @@ $('save').addEventListener('click',()=>{const h=getHist();const b=letzte;
   h.unshift(e);const ok=setHist(h.slice(0,100));
   if(ok){try{localStorage.removeItem(KEY_ALT)}catch{}}
   renderHist();$('copied').textContent=ok?(e.klasse==='Entwurf'?'Als Entwurf gespeichert.':'Gespeichert.'):'Speichern fehlgeschlagen (Browser-Speicher voll oder gesperrt).'});
+// Verlauf in mehreren Tabs: Anzeige aktualisieren, wenn ein anderer Tab speichert
+addEventListener('storage',e=>{if(e.key===KEY||e.key===KEY_ALT)renderHist()});
 $('hist').addEventListener('click',e=>{const h=getHist(),o=e.target.dataset.open,d=e.target.dataset.del;if(o!=null)oeffne(h[+o]);if(d!=null){h.splice(+d,1);setHist(h);try{localStorage.removeItem(KEY_ALT)}catch{}renderHist()}});
 
 const TESTS=[
@@ -736,6 +744,7 @@ applySet();
 // REGEL: Jede Änderung an der App bekommt hier oben einen neuen Eintrag (neueste zuerst)
 // und denselben Eintrag in CHANGELOG.md. Auch umgesetzte Vorschläge aus „Änderung vorschlagen“.
 const CHANGELOG=[
+ {v:'0.7.0',d:'08.12.2026',items:['Prüfbericht, Teil 2: gnomAD-Qualitätsfilter (z. B. AS_VQSR, LCR) werden angezeigt und verhindern einen automatischen BA1-Vorschlag; widersprüchliche FAF95/Gruppenfrequenz wird gemeldet.', 'Wer ein Kriterium stärker als den Standard wählt, muss eine Begründung angeben; sonst bleibt die Einstufung ausstehend. Zu jeder manuellen Antwort gibt es ein Feld für Begründung/Quelle.', 'Tastatur: Der Fokus bleibt nach einer Antwort auf der gewählten Schaltfläche. Der Verlauf aktualisiert sich, wenn in einem anderen Tab gespeichert wird.', 'Hinweis unter dem Eingabefeld, welche Daten beim Laden übertragen und was gespeichert wird.']},
  {v:'0.6.0',d:'08.12.2026',items:['Sicherere Bewertung (Prüfbericht, Teil 1): Ohne über den Datenabruf bestätigte Variante, ohne Erbgang oder bei offenem Konflikt zeigt die App keine Klasse, sondern „Ausstehend“ mit Gründen.', 'Jede Änderung der Eingabe, „Neue Variante“, Beispiel, Testvariante und Öffnen aus dem Verlauf beginnen einen neuen Fall. Alte Werte, Antworten und Grenzwerte werden verworfen, laufende Abrufe abgebrochen.', 'Daten aus gnomAD, VEP und ClinVar werden nur für genau dieses Allel übernommen. Abruffehler oder unvollständige Daten gelten nie als „fehlt in gnomAD“. Bei fehlender Variante wird die gnomAD-Abdeckung angezeigt.', 'PVS1, PM2, PM4 und BS2 werden nicht mehr automatisch gewertet, sondern als Hinweis gezeigt. Eine p.-Angabe in der Eingabe bestimmt nie die Art der Variante.', 'BA1-Ausnahmeliste (Ghosh 2018, z. B. HFE p.Cys282Tyr) eingebaut; BA1 erst ab 2.000 Allelen in der Gruppe. BS1 nur mit eigenem, krankheitsspezifischem Grenzwert.', 'Widersprüchliche Kriterien (z. B. PP3 + BP4) sperren die Einstufung; abhängige (z. B. PVS1 + PP3) brauchen eine Begründung. „Regeln 2015“ meldet widersprüchliche Evidenz als VUS.', 'Bericht mit Allel, Transkript, Datenstand, Versionen, Herkunft jedes Werts und Korrekturen; Entwurf und Beispiel deutlich gekennzeichnet. Neues Feld „Erkrankung“.', '„Änderung vorschlagen“ schickt keine Variante und keine Falldaten mehr mit, zeigt vorher eine Vorschau und speichert das Zugangswort nicht.']},
  {v:'0.5.0',d:'07.12.2026',items:['Hinweis „Was ist neu“ nach jeder Aktualisierung und vollständiges Änderungsprotokoll (Zahnrad oder Versionsnummer unten).']},
  {v:'0.4.0',d:'07.12.2026',items:['„Änderung vorschlagen“: Stelle auf der Seite markieren und einen Änderungswunsch absenden.','Ausführlichere Hilfe zu „Daten automatisch laden“ und „Beispiel ansehen“.','Schließen-Schaltfläche in Hilfe und Einstellungen oben rechts.','VarSome-Link auf das dokumentierte Format umgestellt; Franklin-Link für GRCh38 geprüft.','Maskottchen in der Ergebnisansicht entfernt.']},
