@@ -225,6 +225,7 @@ function renderBericht(f, b) {
 // ---------- Zusammenspiel ----------
 function render(f, b) {
   pruefeKontext(f);
+  if (f.identitaet && $('detected').innerHTML) $('detected').innerHTML = ''; // Kopf zeigt die bestätigte Identität
   renderKopf(f); renderQuellen(f); renderEvidenz(f, b); renderLeiste(f, b); renderBericht(f, b);
   if (U.focus) { const el = document.querySelector(U.focus); U.focus = null; if (el) el.focus({ preventScroll: true }); }
 }
