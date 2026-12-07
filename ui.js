@@ -9,6 +9,7 @@ const E = window.SeqoraEngine;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const { LV, C } = E;
+const RANG = { P: 1, M: 2, S: 3, VS: 4 };
 const SUF = { VS: 'VeryStrong', S: 'Strong', M: 'Moderate', P: 'Supporting' };
 const FARBE = { P: 'var(--pat)', LP: 'var(--pat)', VUS: 'var(--vus)', LB: 'var(--ben)', B: 'var(--ben)' };
 
@@ -39,8 +40,8 @@ function zeile(id, f, b) {
   const gn = f.src.gnomad || {}, datenFehlen = POP.includes(id) && ['fehler', 'teil', 'laedt'].includes(gn.status);
   if (d && d.lvl !== undefined) {
     if (d.re) return { k: 're', t: 'Neu prüfen', i: '↻', offen: true };
-    const abw = s && d.lvl !== s.lvl;
-    if (abw && !(d.why || '').trim()) return { k: 'reason', t: 'Begründung fehlt', i: '!', offen: true };
+    const abw = s && d.lvl !== s.lvl, ueber = RANG[d.lvl] > RANG[C(id).def];
+    if ((abw && !(d.why || '').trim()) || (ueber && (d.why || '').trim().length < 5)) return { k: 'reason', t: 'Begründung fehlt', i: '!', offen: true };
     if (d.lvl !== 'off') return { k: 'yes', t: 'Erfüllt', i: '✓', offen: false };
     if (d.status === 'na') return { k: 'na', t: 'Nicht anwendbar', i: '∅', offen: false };
     if (d.status === 'offen') return { k: 'data', t: 'Offen, Daten fehlen', i: '…', offen: false };
@@ -156,7 +157,7 @@ function detail(id, f, b) {
   const cur = hat ? (d.lvl !== 'off' ? d.lvl : (d.status || 'nein')) : null;
   const effektiv = b.wirksam[id];
   const ja = E.staerken(id).map(l => `<button type="button" class="chip yes" data-act="ja" data-str="${l}" aria-pressed="${cur === l}">${l === 'SA' ? 'Erfüllt, eigenständig' : 'Erfüllt, ' + LV[l]}</button>`).join('');
-  const abw = s && hat && d.lvl !== s.lvl;
+  const abw = s && hat && d.lvl !== s.lvl, ueber = hat && RANG[d.lvl] > RANG[c.def];
   const bl = beleg(id, f, b);
   const frage = id === 'BA1' ? `Häufiger als der BA1-Grenzwert (${f.grenzen.ba1.v}) in einer Population?` : c.text;
   return `<p class="q">${esc(frage)}</p>
@@ -164,7 +165,7 @@ function detail(id, f, b) {
    <h4>Vorschlag des Systems</h4><div class="sugbox">${s ? `<b>Erfüllt, ${esc(LV[s.lvl])}</b> · ${esc(s.why)}<br><span class="hint">Zählt in der Bewertung, solange niemand anders entscheidet.</span>` : `<b>${esc(vorschlagText(id, f, b))}</b>`}</div>
    <h4 id="dl-${id}">Fachliche Entscheidung${effektiv ? ` · derzeit gewertet: ${esc(codeMit(id, effektiv))}` : ''}</h4>
    <div class="dec" role="group" aria-labelledby="dl-${id}">${ja}<button type="button" class="chip" data-act="nein" aria-pressed="${cur === 'nein'}">Nicht erfüllt</button><button type="button" class="chip" data-act="na" aria-pressed="${cur === 'na'}">Nicht anwendbar</button><button type="button" class="chip" data-act="offen" aria-pressed="${cur === 'offen'}">Offen, Daten fehlen</button>${s && !hat ? '<button type="button" class="btn sm" data-act="take">Vorschlag bestätigen</button>' : ''}${s && hat && abw ? '<button type="button" class="btn ghost sm" data-act="clear">Zum Vorschlag zurück</button>' : hat ? '<button type="button" class="btn ghost sm" data-act="clear">Entscheidung zurücksetzen</button>' : ''}${d.re ? '<button type="button" class="btn sm" data-act="confirm">Unverändert bestätigen</button>' : ''}</div>
-   <h4><label for="why-${id}">Begründung${abw ? ' (Pflicht bei Abweichung vom Vorschlag)' : ''}</label></h4>
+   <h4><label for="why-${id}">Begründung${abw ? ' (Pflicht bei Abweichung vom Vorschlag)' : ueber ? ' (Pflicht, Stärke über Standard ' + LV[c.def] + ')' : ''}</label></h4>
    <textarea id="why-${id}" data-why="${id}" rows="3" placeholder="Kurz begründen, mit Beleg (z. B. PMID, Datenbankkennung). Keine Patientendaten."${hat ? '' : ' disabled'}>${esc(d.why || '')}</textarea>
    ${hat ? '' : '<p class="hint flag">Zuerst eine Entscheidung wählen, dann begründen.</p>'}
    ${d.re ? '<p class="flag s-re">Erkrankung oder Erbgang wurden geändert. Bitte diese Entscheidung prüfen und bestätigen.</p>' : ''}`;

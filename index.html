@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seqora – ACMG-Variantenklassifizierung</title>
-<meta name="claude:search" content="Werkzeug zur Klassifizierung genetischer Sequenzvarianten nach den ACMG/AMP-Leitlinien mit ClinGen-Ergänzungen. Nach Eingabe einer Variante in gängiger Schreibweise werden die Kriterien als Ja/Nein-Fragen beantwortet und erhält eine Klasse nach dem Bayes-Punktesystem und nach den Kombinationsregeln von 2015. Nüchternes, klinisches Layout mit Punkteskala, Antwort-Schaltflächen, Bericht zum Kopieren und Links zu gnomAD, Franklin, VarSome und ClinVar.">
+<meta name="claude:search" content="Kurationsarbeitsplatz zur Klassifizierung einer genetischen Keimbahnvariante nach ACMG/AMP mit ClinGen-Ergänzungen. Oben die aufgelöste Variante mit Transkript, Erkrankung, Erbgang und Regelprofil; Tabs für Quellenübersicht, Evidenzmatrix und Berichtsentwurf; rechts eine Ergebnisleiste mit Punkteskala nach Tavtigian und offenen Prüfpunkten. Ruhiges, klinisches Layout mit Links zu gnomAD, Franklin, VarSome und ClinVar.">
 <script>try{const o=JSON.parse(localStorage.getItem('seqora-einstellungen')||'{}');if(o.theme==='light'||o.theme==='dark')document.documentElement.dataset.theme=o.theme;if(o.zoom)document.documentElement.style.setProperty('--zoom',o.zoom)}catch{}</script>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -14,10 +14,10 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: klinisch, ruhig, freundlich – ein Befundbogen, den man in zwei Minuten ausfüllt.
-   IDEA: Fragebogen mit Antwortknöpfen statt Kürzeln; die Punkteskala füllt sich live.
+   IDEA: Kurationsarbeitsplatz (ab 0.8.0): Identität oben, Evidenzmatrix, Ergebnisleiste.
    PICTURE: die Punkteskala von benigne bis pathogen, groß im Ergebnisblock und als Leiste am Handy.
    COLOUR and TYPE: weiß/tiefes Tintenblau, Rot pathogen, Blau benigne, Ocker VUS; IBM Plex Sans + Mono.
-   LAYOUT: Fragen links, Ergebnis rechts klebend; unter 900px Ergebnisleiste unten fixiert. */
+   LAYOUT: Arbeitsfläche links, Ergebnis rechts klebend; unter 1000px kompakter Status oben. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1218);--soft:light-dark(#f3f5f8,#18202a);--line:light-dark(#d9dee6,#2a3341);--ink:light-dark(#141a24,#e6eaf0);--mute:light-dark(#5a6475,#9aa5b5);--pat:light-dark(#b42318,#ff7b6e);--ben:light-dark(#1f5fbf,#7fb0ff);--vus:light-dark(#8a6d00,#e3c25a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -211,6 +211,7 @@ details.cmp{margin-top:10px;font-size:14px}
   <div class="qmeta"><span class="hint">Enter startet den Abruf.</span><button type="button" class="linkbtn" id="demo">Beispiel ansehen</button>
     <details><summary>Testvarianten</summary><div class="chips" id="tests" style="margin-top:6px"></div><p class="hint">Öffentlich bekannte Varianten zum Prüfen des Datenabrufs. Kein Befund.</p></details>
     <span data-help-slot="v" data-help-label="Variante"></span></div>
+  <p class="hint" style="margin:2px 0 0">Beim Auflösen geht nur die Variante an Ensembl und gnomAD – keine Notiz, keine Erkrankung, keine Patientendaten. Gespeichert wird nur auf „Im Browser speichern“, und nur in diesem Browser.</p>
   <div class="detected" id="detected" aria-live="polite" data-private></div>
   <div class="status" id="status" aria-live="polite" data-private></div>
   <div id="idHead" data-private></div>
@@ -569,7 +570,7 @@ async function ladeFall(f,signal){
   update();
   // 3. gnomAD für genau dieses Allel
   st('gnomAD v4 wird abgefragt …',null,f);f.src.gnomad={status:'laedt'};
-  const GQ=`query($id:String,$rs:String){variant(variantId:$id,rsid:$rs,dataset:gnomad_r4){variant_id rsids
+  const GQ=`query($id:String,$rs:String){variant(variantId:$id,rsid:$rs,dataset:gnomad_r4){variant_id rsids flags exome{filters} genome{filters}
  joint{ac an homozygote_count faf95{popmax popmax_population} populations{id ac an homozygote_count}}}}`;
   const gq=vars=>getJson(GNOMAD,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:GQ,variables:vars})},signal);
   let g;
@@ -645,6 +646,8 @@ $('save').addEventListener('click',()=>{const h=getHist();const b=letzte;
   h.unshift(e);const ok=setHist(h.slice(0,100));
   if(ok){try{localStorage.removeItem(KEY_ALT)}catch{}}
   renderHist();$('copied').textContent=ok?(e.klasse==='Entwurf'?'Als Entwurf gespeichert.':'Gespeichert.'):'Speichern fehlgeschlagen (Browser-Speicher voll oder gesperrt).'});
+// Verlauf in mehreren Tabs: Anzeige aktualisieren, wenn ein anderer Tab speichert
+addEventListener('storage',e=>{if(e.key===KEY||e.key===KEY_ALT)renderHist()});
 $('hist').addEventListener('click',e=>{const h=getHist(),o=e.target.dataset.open,d=e.target.dataset.del;if(o!=null)oeffne(h[+o]);if(d!=null){h.splice(+d,1);setHist(h);try{localStorage.removeItem(KEY_ALT)}catch{}renderHist()}});
 
 const TESTS=[
@@ -743,6 +746,8 @@ applySet();
 // REGEL: Jede Änderung an der App bekommt hier oben einen neuen Eintrag (neueste zuerst)
 // und denselben Eintrag in CHANGELOG.md. Auch umgesetzte Vorschläge aus „Änderung vorschlagen“.
 const CHANGELOG=[
+ {v:'0.8.0',d:'08.12.2026',items:['Neue Oberfläche als Kurationsarbeitsplatz: oben die Variante mit bestätigter Identität (Gen, c./p., Transkript, GRCh38-Position) sowie Erkrankung, Erbgang und Regelprofil („Profil anzeigen“).','Drei Ansichten: Übersicht (Quellenkarten für Ensembl VEP, gnomAD und ClinVar mit Status, Release, Abrufzeit und „Erneut abrufen“), ACMG-Evidenz (Tabelle statt Fragenliste) und Bericht (Vorschau des Kurationsentwurfs mit Notiz und Verlauf).','Evidenztabelle nach Bereichen mit Filter Alle / Zu prüfen / Angerechnet / Konflikte. Eine Zeile öffnet Beleg, Vorschlag, Entscheidung (Erfüllt mit Stärke, Nicht erfüllt, Nicht anwendbar, Offen) und Begründung. Abweichung vom Vorschlag braucht eine Begründung.','Ergebnisleiste rechts immer sichtbar: rechnerischer Vorschlag oder „Bewertung ausstehend“ mit Gründen, Kurationsstatus „Entwurf“, offene Prüfpunkte mit „Nächsten offenen Punkt öffnen“ und die tatsächlich gewerteten Kriterien.','Fällt eine Quelle aus, steht bei den betroffenen Kriterien „Offen, Daten fehlen“ statt einer negativen Aussage. Ändert sich Erkrankung oder Erbgang, werden bisherige Entscheidungen zum erneuten Prüfen markiert.','Schmales Fenster und Handy: kompakter Status oben, Evidenzzeilen als Karten. Tastatur: Tabs mit Pfeiltasten, Fokus bleibt nach jeder Entscheidung.']},
+ {v:'0.7.0',d:'08.12.2026',items:['Prüfbericht, Teil 2: gnomAD-Qualitätsfilter (z. B. AS_VQSR, LCR) werden angezeigt und verhindern einen automatischen BA1-Vorschlag; widersprüchliche FAF95/Gruppenfrequenz wird gemeldet.', 'Wer ein Kriterium stärker als den Standard wählt, muss eine Begründung angeben; sonst bleibt die Einstufung ausstehend. Zu jeder manuellen Antwort gibt es ein Feld für Begründung/Quelle.', 'Tastatur: Der Fokus bleibt nach einer Antwort auf der gewählten Schaltfläche. Der Verlauf aktualisiert sich, wenn in einem anderen Tab gespeichert wird.', 'Hinweis unter dem Eingabefeld, welche Daten beim Laden übertragen und was gespeichert wird.']},
  {v:'0.6.0',d:'08.12.2026',items:['Sicherere Bewertung (Prüfbericht, Teil 1): Ohne über den Datenabruf bestätigte Variante, ohne Erbgang oder bei offenem Konflikt zeigt die App keine Klasse, sondern „Ausstehend“ mit Gründen.', 'Jede Änderung der Eingabe, „Neue Variante“, Beispiel, Testvariante und Öffnen aus dem Verlauf beginnen einen neuen Fall. Alte Werte, Antworten und Grenzwerte werden verworfen, laufende Abrufe abgebrochen.', 'Daten aus gnomAD, VEP und ClinVar werden nur für genau dieses Allel übernommen. Abruffehler oder unvollständige Daten gelten nie als „fehlt in gnomAD“. Bei fehlender Variante wird die gnomAD-Abdeckung angezeigt.', 'PVS1, PM2, PM4 und BS2 werden nicht mehr automatisch gewertet, sondern als Hinweis gezeigt. Eine p.-Angabe in der Eingabe bestimmt nie die Art der Variante.', 'BA1-Ausnahmeliste (Ghosh 2018, z. B. HFE p.Cys282Tyr) eingebaut; BA1 erst ab 2.000 Allelen in der Gruppe. BS1 nur mit eigenem, krankheitsspezifischem Grenzwert.', 'Widersprüchliche Kriterien (z. B. PP3 + BP4) sperren die Einstufung; abhängige (z. B. PVS1 + PP3) brauchen eine Begründung. „Regeln 2015“ meldet widersprüchliche Evidenz als VUS.', 'Bericht mit Allel, Transkript, Datenstand, Versionen, Herkunft jedes Werts und Korrekturen; Entwurf und Beispiel deutlich gekennzeichnet. Neues Feld „Erkrankung“.', '„Änderung vorschlagen“ schickt keine Variante und keine Falldaten mehr mit, zeigt vorher eine Vorschau und speichert das Zugangswort nicht.']},
  {v:'0.5.0',d:'07.12.2026',items:['Hinweis „Was ist neu“ nach jeder Aktualisierung und vollständiges Änderungsprotokoll (Zahnrad oder Versionsnummer unten).']},
  {v:'0.4.0',d:'07.12.2026',items:['„Änderung vorschlagen“: Stelle auf der Seite markieren und einen Änderungswunsch absenden.','Ausführlichere Hilfe zu „Variante auflösen“ und „Beispiel ansehen“.','Schließen-Schaltfläche in Hilfe und Einstellungen oben rechts.','VarSome-Link auf das dokumentierte Format umgestellt; Franklin-Link für GRCh38 geprüft.','Maskottchen in der Ergebnisansicht entfernt.']},

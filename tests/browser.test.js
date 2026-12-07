@@ -166,3 +166,18 @@ test('P0-09: Feedback überträgt weder Variante, Bericht, Notiz noch Zugangswor
   assert.doesNotMatch(ls, /zugang123/);
   await ctx.close();
 });
+
+test('P2-03/P1-08: Fokus bleibt nach Auswahl; Begründungsfeld behält den Fokus beim Tippen', opts, async () => {
+  const { page, ctx } = await seite();
+  await page.fill('#q', 'BRCA1:c.181T>G');
+  await page.click('#t-ev'); await page.click('#rh-PS3');
+  await page.locator('#r-PS3 [data-act="ja"][data-str="VS"]').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement.closest('.row').id + document.activeElement.dataset.str), 'r-PS3VS');
+  assert.match(await page.textContent('#railBox'), /Begründung angeben/);
+  await page.locator('[data-why="PS3"]').click();
+  await page.keyboard.type('Assay XY, Testwert');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.why), 'PS3');
+  assert.doesNotMatch(await page.textContent('#railBox'), /PS3 sehr stark/);
+  await ctx.close();
+});

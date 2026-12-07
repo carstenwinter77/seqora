@@ -4,6 +4,20 @@ Neueste Version zuerst. **Regel:** Jede Änderung an der App wird hier und im Ar
 
 Versionsnummern: kleine Korrekturen erhöhen die letzte Stelle (0.5.0 → 0.5.1), neue Funktionen die mittlere (0.5.1 → 0.6.0).
 
+## 0.8.0 · 08.12.2026
+- Neue Oberfläche als Kurationsarbeitsplatz: oben die Variante mit bestätigter Identität (Gen, c./p., Transkript, GRCh38-Position) sowie Erkrankung, Erbgang und Regelprofil („Profil anzeigen“).
+- Drei Ansichten: Übersicht (Quellenkarten für Ensembl VEP, gnomAD und ClinVar mit Status, Release, Abrufzeit und „Erneut abrufen“), ACMG-Evidenz (Tabelle statt Fragenliste) und Bericht (Vorschau des Kurationsentwurfs mit Notiz und Verlauf).
+- Evidenztabelle nach Bereichen mit Filter Alle / Zu prüfen / Angerechnet / Konflikte. Eine Zeile öffnet Beleg, Vorschlag, Entscheidung (Erfüllt mit Stärke, Nicht erfüllt, Nicht anwendbar, Offen) und Begründung. Abweichung vom Vorschlag braucht eine Begründung.
+- Ergebnisleiste rechts immer sichtbar: rechnerischer Vorschlag oder „Bewertung ausstehend“ mit Gründen, Kurationsstatus „Entwurf“, offene Prüfpunkte mit „Nächsten offenen Punkt öffnen“ und die tatsächlich gewerteten Kriterien.
+- Fällt eine Quelle aus, steht bei den betroffenen Kriterien „Offen, Daten fehlen“ statt einer negativen Aussage. Ändert sich Erkrankung oder Erbgang, werden bisherige Entscheidungen zum erneuten Prüfen markiert.
+- Schmales Fenster und Handy: kompakter Status oben, Evidenzzeilen als Karten. Tastatur: Tabs mit Pfeiltasten, Fokus bleibt nach jeder Entscheidung.
+
+## 0.7.0 · 08.12.2026
+- Prüfbericht, Teil 2: gnomAD-Qualitätsfilter (z. B. AS_VQSR, LCR) werden angezeigt und verhindern einen automatischen BA1-Vorschlag; widersprüchliche FAF95/Gruppenfrequenz wird gemeldet.
+- Wer ein Kriterium stärker als den Standard wählt, muss eine Begründung angeben; sonst bleibt die Einstufung ausstehend. Zu jeder manuellen Antwort gibt es ein Feld für Begründung/Quelle.
+- Tastatur: Der Fokus bleibt nach einer Antwort auf der gewählten Schaltfläche. Der Verlauf aktualisiert sich, wenn in einem anderen Tab gespeichert wird.
+- Hinweis unter dem Eingabefeld, welche Daten beim Laden übertragen und was gespeichert wird.
+
 ## 0.6.0 · 08.12.2026
 - Sicherere Bewertung (Prüfbericht, Teil 1): Ohne über den Datenabruf bestätigte Variante, ohne Erbgang oder bei offenem Konflikt zeigt die App keine Klasse, sondern „Ausstehend“ mit Gründen.
 - Jede Änderung der Eingabe, „Neue Variante“, Beispiel, Testvariante und Öffnen aus dem Verlauf beginnen einen neuen Fall. Alte Werte, Antworten und Grenzwerte werden verworfen, laufende Abrufe abgebrochen.
