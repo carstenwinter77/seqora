@@ -223,7 +223,6 @@ textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
 </style>
 <aside class="side" id="result">
   <section class="card" aria-labelledby="h-res">
-    <div class="seq seq-res" aria-hidden="true"><img id="seqImg" src="mascot/seq-begruesst.png" alt=""></div>
     <h2 id="h-res" class="hh" style="font-size:15px;color:var(--mute);font-weight:500" data-help-slot="r" data-help-label="Ergebnis">Ergebnis</h2>
     <div class="score" id="score">0</div>
     <div class="cls" id="cls">VUS</div>
@@ -527,12 +526,13 @@ function report(e,s,r15){
 function links(){
   const q=$('q').value.trim(),v=(lastData.q===q&&lastData.vcf)||parseVcf(q),L=[];
   if(v){const id=`${v.chr}-${v.pos}-${v.ref}-${v.alt}`;
-    L.push(['gnomAD',`https://gnomad.broadinstitute.org/variant/${id}?dataset=gnomad_r4`],['Franklin',`https://franklin.genoox.com/clinical-db/variant/snp/chr${id}-hg38`],['VarSome',`https://varsome.com/variant/hg38/chr${encodeURIComponent(id)}`])}
-  else if(q)L.push(['VarSome',`https://varsome.com/variant/hg38/${encodeURIComponent(q)}`],['Franklin','https://franklin.genoox.com/']);
+    L.push(['gnomAD',`https://gnomad.broadinstitute.org/variant/${id}?dataset=gnomad_r4`],['Franklin',`https://franklin.genoox.com/clinical-db/variant/snp/chr${id}-hg38`],['VarSome',`https://varsome.com/variant/hg38/${encodeURIComponent(id)}`])}
+  else if(q){const h=vepInput(q);const hq=h?.kind==='hgvs'?h.h:h?.kind==='id'?h.id:null;
+    L.push(['VarSome',hq?`https://varsome.com/variant/hg38/${encodeURIComponent(hq)}`:'https://varsome.com/'],['Franklin','https://franklin.genoox.com/'])}
   const g=$('d-gene').value.trim();
   if(q)L.push(['ClinVar',`https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent((g?g+' ':'')+($('d-prot').value.trim()||q))}`]);
   if(g)L.push(['ClinGen',`https://search.clinicalgenome.org/kb/genes?search=${encodeURIComponent(g)}`]);
-  $('links').innerHTML=L.length?'<span class="hint" style="align-self:center">Nachschlagen:</span>'+L.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join(''):'';
+  $('links').innerHTML=L.length?'<span class="hint" style="align-self:center">Nachschlagen:</span>'+L.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ↗</a>`).join(''):'';
 }
 function update(){auto=rules(data());renderCrits();renderResult();links()}
 
@@ -590,7 +590,7 @@ async function gnomad(vars){
   throw new Error(m||('HTTP '+r.status));
 }
 let busy=false;
-function seq(n){$('seqImg').src=`mascot/seq-${n}.png`}
+function seq(){} // Maskottchen in der App entfernt (Wunsch Carsten)
 async function load(){
   if(busy)return;const q=$('q').value.trim();$('status').innerHTML='';if(!q){st('Bitte zuerst eine Variante einfügen.','err');return}
   busy=true;$('load').disabled=true;$('load').textContent='Lädt …';seq('denkt');
@@ -712,7 +712,7 @@ w:['Schritt 2: Art der Variante und Werte',`<p>Hier stehen die Daten, aus denen 
 <ul><li><b>Art der Variante</b> – aus VEP (Sequence-Ontology-Begriffe, schwerste Folge auf dem MANE-Transkript). Sie entscheidet, welche Fragen passen, z. B. PVS1 nur bei Nullvarianten.</li>
 <li><b>gnomAD, REVEL, SpliceAI</b> – siehe die Fragezeichen an den Kästen.</li>
 <li><b>Weitere Angaben</b> – Gen, HGVS, FAF95, Homozygote, AlphaMissense (nur Information, nicht kalibriert für ACMG) und die ClinVar-Einstufung (nur Information; PP5/BP6 gibt es nicht mehr). Dort lassen sich auch die Grenzwerte für BA1 und BS1 ändern – BS1 bitte krankheitsspezifisch anpassen.</li>
-<li><b>Nachschlagen</b> – Links zu gnomAD, Franklin, VarSome, ClinVar und ClinGen zum Vergleichen.</li></ul>`],
+<li><b>Nachschlagen</b> – Links zu gnomAD, Franklin, VarSome, ClinVar und ClinGen zum Vergleich (Franklin und VarSome jeweils GRCh38). VarSome zeigt vor dem Ergebnis eine Sicherheitsabfrage. Meldet VarSome „page cannot be found“, hilft es in der Regel, varsome.com einmal direkt aufzurufen und den Link danach erneut zu öffnen.</li></ul>`],
 gn:['gnomAD-Häufigkeit',`<p><b>Quelle:</b> gnomAD v4, Exome und Genome zusammen („joint“).</p>
 <p><b>Höchste Gruppenfrequenz (grpmax):</b> Allelfrequenz in der Gruppe, in der die Variante am häufigsten ist. Berücksichtigt werden wie bei gnomAD selbst nur afrikanisch, amerikanisch/Latino, ostasiatisch, europäisch (nicht finnisch) und südasiatisch – kleine oder besondere Gruppen (Amish, aschkenasisch, finnisch, Nahost) zählen nicht.</p>
 <p><b>FAF95</b> (unter „Weitere Angaben“): untere Grenze des 95-%-Vertrauensbereichs dieser Frequenz. ClinGen empfiehlt sie für BA1 und BS1, weil sie Zufallstreffer bei kleinen Zahlen abfängt (Whiffin et al. 2017). Die App nutzt FAF95, wenn vorhanden, sonst grpmax.</p>

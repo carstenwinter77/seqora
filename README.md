@@ -95,12 +95,11 @@ Abgefragt werden `rest.ensembl.org` und `gnomad.broadinstitute.org`. Notizen und
 - Keine genspezifischen Regeln der ClinGen-Expertengremien (VCEP). Grenzwerte wie BS1 sind allgemein und müssen pro Krankheit angepasst werden.
 - Die BA1-Ausnahmeliste von ClinGen ist nicht eingebaut (die App weist nur darauf hin).
 - Die öffentlichen Dienste können langsam sein oder kurz ausfallen. Dann zeigt die App einen Fehler, und man kann die Werte von Hand eintragen.
-- Franklin und VarSome sind nur als Links eingebunden (ihre Schnittstellen brauchen eine Lizenz). Das Franklin-Linkformat ist noch nicht geprüft.
+- Franklin und VarSome sind nur als Links eingebunden (ihre Schnittstellen brauchen eine Lizenz).
 - Kein Medizinprodukt. Nur zum Testen und zur Unterstützung der Fachperson.
 
 ## Offene Punkte
 
-- Franklin-Linkformat prüfen.
 - PVS1-Entscheidungsbaum als geführte Fragen.
 - Genspezifische ClinGen-Regeln (VCEP) einbinden, inkl. BA1-Ausnahmeliste.
 - gnomAD-Abdeckung bei „fehlt in gnomAD“ prüfen.
