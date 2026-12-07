@@ -249,6 +249,51 @@ textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
   </section>
 </aside>
 </main>
+<style>
+/* Auflockerung: mehr Luft, ruhigere Flächen, klarere Hierarchie */
+:root{--page:light-dark(#f5f4fa,#0a0e14);--bg:light-dark(#ffffff,#121923);--soft:light-dark(#f6f5fb,#19212c);--line:light-dark(#e3e1ee,#26303d);--accent:light-dark(#087c74,#26d5c4);--gap:clamp(20px,1.8vw,28px)}
+body{background:var(--page);line-height:1.6}
+:focus-visible{outline-color:var(--accent)}
+.top{padding:clamp(28px,4vw,48px) max(4vw,16px) clamp(12px,1.5vw,20px)}
+.top h1{letter-spacing:-.02em}
+.top p{margin-top:12px;font-size:16.5px}
+.wrap{gap:var(--gap);padding-top:clamp(12px,1.5vw,20px);padding-bottom:64px}
+.main,.colA,.colC{gap:var(--gap)!important}
+.side .card+.card{margin-top:var(--gap)}
+.card{background:var(--bg);border-color:var(--line);border-radius:18px;padding:clamp(20px,2vw,30px);box-shadow:0 1px 2px light-dark(rgb(24 38 61/.04),rgb(0 0 0/.2)),0 6px 24px light-dark(rgb(24 38 61/.05),rgb(0 0 0/.25))}
+h2{font-size:21px;letter-spacing:-.01em}
+.step{gap:12px;align-items:center}
+.step i{width:30px;height:30px;font-size:14px}
+.card>h2+*{margin-top:18px!important}
+.lab{margin:24px 0 10px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.chips,.ans{gap:10px}
+.hint{line-height:1.55}
+.big{min-height:60px;border-radius:12px}
+.status{margin-top:14px;line-height:1.7}
+.detected{margin-top:12px}
+.nums{gap:16px;margin-top:20px}
+.num{border-radius:14px;padding:16px;border-color:transparent}
+.num small{margin:4px 0 12px}
+.links{margin-top:24px;gap:10px}
+details{margin-top:20px}
+.grid{gap:16px;margin-top:12px}
+.topic{margin-top:32px}
+.topic h3{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);padding-bottom:10px}
+.q{padding:18px 0}
+.qt p{line-height:1.5}
+.ans{margin-top:12px}
+.why{margin-top:10px}
+.score{margin-top:6px}
+.cls{margin-top:8px}
+.scale{margin:28px 0 6px}
+.used{margin-top:20px}
+.cmp{margin-top:20px;padding-top:16px}
+.cmp div{padding:5px 0}
+.src li{margin:10px 0}
+.hist li{padding:12px 0}
+.mbar{background:var(--bg)}
+#helpBody,#setBody{line-height:1.6}
+</style>
 <dialog id="setDlg" aria-labelledby="setTitle"><div class="hd"><h2 id="setTitle">Einstellungen</h2><form method="dialog"><button class="help x" aria-label="Schließen">×</button></form></div>
 <div id="setBody">
   <div class="lab" id="lab-theme">Darstellung</div>
