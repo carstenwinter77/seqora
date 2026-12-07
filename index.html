@@ -39,7 +39,7 @@ input,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);
 <body>
 
 <style>
-.top{padding:28px max(5vw,16px) 4px;max-width:1320px;margin:auto}
+.top{padding:28px max(4vw,16px) 4px;margin:auto}
 .top{display:flex;gap:20px;align-items:center;justify-content:space-between}
 .top h1{font-size:clamp(28px,4vw,40px);font-weight:600;display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
 .top h1 img{width:1.1em;height:1.1em;flex:none}
@@ -49,10 +49,22 @@ input,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);
 .seq-res img{height:76px}
 
 .top p{color:var(--mute);margin:8px 0 0;max-width:68ch}
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;padding:16px max(5vw,16px) 48px;max-width:1320px;margin:auto;align-items:start}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,32vw,420px);gap:clamp(16px,2vw,28px);padding:16px max(4vw,16px) 48px;max-width:1360px;margin:auto;align-items:start}
+.top{max-width:1360px}
+.main{display:flex;flex-direction:column;gap:20px}
+.colA,.colB,.colC{display:contents}
+/* Großer Monitor: Eingaben | Fragen | Ergebnis + Bericht nebeneinander */
+@media(min-width:1500px){
+  .wrap,.top{max-width:1880px}
+  .wrap{grid-template-columns:minmax(0,1fr) clamp(400px,24vw,480px)}
+  .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start}
+  .colA{display:flex;flex-direction:column;gap:20px;grid-column:1;grid-row:1}
+  .colC{display:flex;flex-direction:column;gap:20px;grid-column:1;grid-row:2}
+  .colB{display:block;grid-column:2;grid-row:1/span 2}
+}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding-bottom:110px}}
 .card{border:1px solid var(--line);border-radius:14px;padding:18px}
-.card+.card{margin-top:20px}
+.side .card+.card{margin-top:20px}
 .step{display:flex;gap:10px;align-items:baseline}
 .step i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;flex:none}
 .big{font:500 18px "IBM Plex Mono",monospace;min-height:56px;padding:12px 14px}
@@ -73,7 +85,8 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
 </header>
 
 <main class="wrap">
-<div>
+<div class="main">
+<div class="colA">
   <section class="card" aria-labelledby="h1s">
     <h2 class="step" id="h1s" data-help-slot="v" data-help-label="Variante"><i>1</i>Variante</h2>
     <input id="q" class="big" style="margin-top:14px" placeholder="z. B. BRCA1:c.181T>G  oder  17-43106487-A-C  oder  rs28897672" autocomplete="off" spellcheck="false" aria-label="Variante">
@@ -150,6 +163,8 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
 .P{--c:var(--pat)}.B{--c:var(--ben)}
 .qhide{display:none}
 </style>
+</div>
+<div class="colB">
   <section class="card" aria-labelledby="h3s">
     <h2 class="step" id="h3s" data-help-slot="f" data-help-label="Fragen"><i>3</i>Fragen</h2>
     <p class="hint" style="margin:8px 0 0">Vorausgefüllt aus den Werten oben (markiert mit „aus den Daten“). Einfach antippen, um etwas zu ändern. Rot spricht für pathogen, Blau für benigne.</p>
@@ -164,6 +179,8 @@ textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
 .hist button{border:0;background:none;color:var(--ben);cursor:pointer;text-decoration:underline;font-size:14px;min-height:32px}
 .src{padding-left:18px;margin:10px 0 0}.src li{margin:6px 0;font-size:15px}
 </style>
+</div>
+<div class="colC">
   <section class="card" aria-labelledby="h-hist">
     <h2 id="h-hist" class="hh" style="font-size:17px" data-help-slot="h" data-help-label="Verlauf">Gespeichert in diesem Browser</h2>
     <ul class="hist" id="hist"></ul>
@@ -181,6 +198,7 @@ textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
     </ul>
     <p class="hint">Genspezifische Regeln der ClinGen-Expertengremien gehen vor. An Datenbanken geht nur die Variante, nie Patientendaten.</p>
   </section>
+</div>
 </div>
 
 <style>
