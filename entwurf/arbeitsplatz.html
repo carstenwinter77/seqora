@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seqora Kurationsarbeitsplatz</title>
+<meta name="claude:search" content="Klickbarer Entwurf eines deutschsprachigen Arbeitsplatzes zur Kuration einer genetischen Keimbahnvariante nach ACMG/AMP. Oben die Variantenidentität mit Erkrankung und Regelprofil, darunter Tabs für Übersicht, Evidenzmatrix und Bericht, rechts eine Ergebnisleiste mit rechnerischem Vorschlag und offenen Prüfpunkten. Ruhiges, klinisches Layout mit Beispieldaten.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: klinisch, ruhig, sachlich – ein Kurationsbogen für Fachpersonen.
+   IDEA: Laborarbeitsplatz: Identität oben verankert, Evidenz als Matrix, Ergebnis rechts immer sichtbar.
+   PICTURE: die Evidenzmatrix selbst, mit Punkteskala in der Ergebnisleiste.
+   COLOUR: Seqora-Marke: weiß/Tinte, Petrol als Akzent, Rot pathogen, Blau benigne, Ocker VUS.
+   TYPE: IBM Plex Sans + IBM Plex Mono für Koordinaten, Codes und Frequenzen.
+   LAYOUT: Desktop Arbeitsfläche | Ergebnisleiste; schmal: kompakter Status oben, Leiste im Lesefluss, Zeilen als Karten. */
+:root{color-scheme:light dark;--page:light-dark(#f5f4fa,#0a0e14);--bg:light-dark(#ffffff,#121923);--soft:light-dark(#f6f5fb,#19212c);--line:light-dark(#e3e1ee,#26303d);--ink:light-dark(#141a24,#e6eaf0);--mute:light-dark(#5a6475,#9aa5b5);--pat:light-dark(#b42318,#ff7b6e);--ben:light-dark(#1f5fbf,#7fb0ff);--vus:light-dark(#8a6d00,#e3c25a);--accent:light-dark(#087c74,#26d5c4);--warn:light-dark(#9a5b00,#f0b35a);--ok:light-dark(#1d6b3a,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{zoom:var(--zoom,1);margin:0;background:var(--page);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+code{overflow-wrap:anywhere}
+a{color:var(--ben)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;font-weight:500}
+.linkbtn{border:0;background:none;padding:0;color:var(--ben);text-decoration:underline;cursor:pointer;font-size:14px}
+.hint{font-size:14px;color:var(--mute)}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.help{flex:none;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--mute);font:600 13px/1 "IBM Plex Sans",sans-serif;cursor:pointer;display:inline-grid;place-items:center}
+.help:hover{color:var(--ink);border-color:var(--mute)}
+.nw{white-space:nowrap}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Kopf */
+.app{max-width:1440px;margin:auto;padding:18px max(3vw,16px) 0;display:flex;align-items:center;gap:14px}
+.app h1{font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
+.app h1 svg{width:26px;height:26px}
+.app .demo{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--bg)}
+.gear{margin-left:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--mute);cursor:pointer;display:grid;place-items:center}
+.case{max-width:1440px;margin:12px auto 0;padding:0 max(3vw,16px)}
+.casein{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px 20px}
+.qrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.qrow input{flex:1 1 320px;font:500 17px "IBM Plex Mono",monospace;min-height:52px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.qrow .hint{flex-basis:100%}
+.ident{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px 28px;align-items:start}
+.ident .cx{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+.cxf{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,.9fr) minmax(0,2fr);gap:10px 14px;align-items:end}
+.cxf label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+.ident .k{font-size:13px;color:var(--mute);margin-bottom:2px;display:flex;align-items:center;gap:8px}
+.ident .v{font-weight:600;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.ident .s{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.ident .acts{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.ctx{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:15px}
+.cxf select,.cxf input{border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:42px;padding:6px 10px;font-size:16px;width:100%;color:var(--ink)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.b-ok{color:var(--ok)}.b-warn{color:var(--warn)}.b-err{color:var(--pat)}.b-mute{color:var(--mute)}.b-info{color:var(--ben)}
+.profbox{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;font-size:15px}
+.profbox p{margin:4px 0}
+.recheck{margin-top:12px;border-left:4px solid var(--warn);background:var(--soft);padding:10px 14px;border-radius:8px;font-size:15px}
+
+/* Arbeitsfläche */
+.work{max-width:1440px;margin:auto;padding:16px max(3vw,16px) 64px;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,26vw,360px);gap:20px;align-items:start}
+.pane{background:var(--bg);border:1px solid var(--line);border-radius:16px;container-type:inline-size}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:6px 10px 0;overflow-x:auto;scrollbar-width:none}
+.tab{flex:none}
+.tab{border:0;background:none;min-height:46px;padding:0 14px;font-weight:500;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:8px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .n{font:500 12px "IBM Plex Mono",monospace;background:var(--soft);border-radius:999px;padding:1px 7px}
+.panel{padding:18px 20px 24px}
+.panel h2{font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px}
+
+/* Übersicht */
+.srcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+.src{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.src h3{font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.src dl{margin:2px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}
+.src dt{color:var(--mute)}.src dd{margin:0;overflow-wrap:anywhere}
+.src .act{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px}
+.src.err{border-color:color-mix(in srgb,var(--pat) 50%,var(--line))}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+.fact{background:var(--soft);border-radius:10px;padding:10px 12px}
+.fact b{display:block;font:500 17px "IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.fact span{font-size:13px;color:var(--mute)}
+
+/* Evidenz */
+.ebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.sec{margin-top:22px}
+.sec h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sec h3 .cnt{font-weight:400;color:var(--mute);font-size:14px}
+.cols,.rh{display:grid;grid-template-columns:5.2em minmax(0,1.4fr) minmax(0,1.1fr) minmax(0,1fr) 7.5em 20px;gap:12px;align-items:center}
+.cols{font-size:13px;color:var(--mute);padding:10px 8px 4px}
+.row{border-bottom:1px solid var(--line);scroll-margin-top:90px}
+.row:last-child{border-bottom:0}
+.rh{width:100%;border:0;background:none;text-align:left;padding:10px 8px;cursor:pointer;border-radius:8px;font-size:15px}
+.rh:hover{background:var(--soft)}
+.rh .code{font:600 14px "IBM Plex Mono",monospace}
+.P .code{color:var(--pat)}.B .code{color:var(--ben)}
+.rh .lbl b{font-weight:500;display:block}
+.rh .lbl small{color:var(--mute);font-size:13px;display:block;overflow-wrap:anywhere}
+.rh .sug{font-size:14px;color:var(--mute)}
+.rh .str{font:500 13px "IBM Plex Mono",monospace;white-space:nowrap}
+.rh .car{transition:transform .15s;color:var(--mute)}
+.row.open .rh .car{transform:rotate(90deg)}
+.row.open .rh{background:var(--soft);border-radius:8px 8px 0 0}
+.stt{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500}
+.stt i{font-style:normal;width:1.2em;text-align:center}
+.s-todo{color:var(--warn)}.s-data{color:var(--warn)}.s-yes{color:var(--ink)}.s-no{color:var(--mute)}.s-na{color:var(--mute)}.s-none{color:var(--mute)}.s-reason{color:var(--pat)}.s-re{color:var(--warn)}
+.rd{background:var(--soft);padding:4px 16px 18px;border-radius:0 0 8px 8px;margin-bottom:8px}
+.rd .q{font-size:16px;margin:8px 0}
+.rd h4{font-size:13px;font-weight:600;color:var(--mute);margin:16px 0 6px}
+.ev{margin:0;padding-left:18px;font-size:15px}.ev li{margin:3px 0}
+.sugbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+.dec{display:flex;flex-wrap:wrap;gap:8px}
+.dec .chip{min-height:38px;font-size:14px}
+.dec .chip.yes[aria-pressed=true]{background:var(--c,var(--ink));border-color:var(--c,var(--ink))}
+.P{--c:var(--pat)}.B{--c:var(--ben)}
+.rd textarea{width:100%;min-height:76px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:16px;resize:vertical}
+.rd .flag{font-size:14px;margin-top:6px}
+.empty{padding:16px 8px;color:var(--mute)}
+.conf{border:1px solid color-mix(in srgb,var(--pat) 45%,var(--line));border-radius:10px;padding:10px 14px;margin-top:14px;font-size:15px}
+.conf ul{margin:6px 0 0;padding-left:18px}
+
+/* Bericht */
+.rep{white-space:pre-wrap;font:13.5px/1.6 "IBM Plex Mono",monospace;background:var(--soft);border-radius:10px;padding:14px 16px;margin-top:14px;overflow-wrap:anywhere}
+.block{border-left:4px solid var(--pat);background:var(--soft);padding:10px 14px;border-radius:8px;margin-top:12px;font-size:15px}
+
+/* Ergebnisleiste */
+.rail{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+.rcard{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.rcard h2{font-size:14px;color:var(--mute);font-weight:500;display:flex;align-items:center;gap:8px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0}
+.kv b{font-weight:600;text-align:right}
+.cls{font-size:24px;font-weight:600;line-height:1.2;margin-top:6px}
+.pts{font:500 15px "IBM Plex Mono",monospace;color:var(--mute)}
+.pend{font-size:20px;font-weight:600;color:var(--warn);margin-top:6px}
+.scale{position:relative;height:30px;margin:12px 0 2px}
+.bar{position:absolute;left:0;right:0;top:9px;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--ben) 0 14%,color-mix(in srgb,var(--ben) 45%,var(--bg)) 14% 45%,color-mix(in srgb,var(--vus) 55%,var(--bg)) 45% 72%,color-mix(in srgb,var(--pat) 45%,var(--bg)) 72% 91%,var(--pat) 91% 100%)}
+.pin{position:absolute;top:2px;width:4px;height:26px;background:var(--ink);border-radius:2px;transform:translateX(-50%);transition:left .3s}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.used{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.used button{font:500 13px "IBM Plex Mono",monospace;padding:4px 8px;border-radius:6px;border:1px solid var(--c);color:var(--c);background:none;cursor:pointer;min-height:32px}
+.todo{list-style:none;margin:8px 0 0;padding:0;font-size:15px}
+.todo li{display:flex;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.todo button{border:0;background:none;padding:0;color:var(--ben);text-decoration:underline;cursor:pointer;text-align:left}
+.rail .next{width:100%;margin-top:10px}
+.mini{display:none}
+details.cmp{margin-top:10px;font-size:14px}details.cmp summary{cursor:pointer;color:var(--mute);min-height:32px;display:flex;align-items:center}
+
+@container (max-width:720px){
+  .cols{display:none}
+  .rh{grid-template-columns:4.4em minmax(0,1fr) 20px;grid-template-areas:"c l k" "c s k" "c t k" "c g k";gap:2px 10px;align-items:start}
+  .rh .code{grid-area:c;padding-top:2px}.rh .lbl{grid-area:l}.rh .sug{grid-area:g}.rh .cst{grid-area:s}.rh .str{grid-area:t}.rh .car{grid-area:k;align-self:center}
+  .rh .str:empty{display:none}
+  .rh .sug::before{content:"Vorschlag: "}
+}
+@media(max-width:1000px){
+  .work{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static}
+  .mini{display:flex;position:sticky;top:0;z-index:4;gap:10px 16px;align-items:center;flex-wrap:wrap;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;border-radius:16px 16px 0 0}
+  .mini b{font-size:17px}
+  .mini .linkbtn{margin-left:auto}
+  .cxf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cxf label:first-child{grid-column:1/-1}
+}
+@media(max-width:600px){
+  .ident{grid-template-columns:minmax(0,1fr)}.ident .acts{flex-direction:row}.cxf{grid-template-columns:minmax(0,1fr)}
+  .casein,.panel,.rcard{padding-left:14px;padding-right:14px}
+  .tab{padding:0 10px}
+}
+dialog{width:min(560px,calc(100vw - 32px));max-height:min(80vh,720px);border:1px solid var(--line);border-radius:14px;padding:0;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.3)}
+dialog::backdrop{background:rgb(10 15 25/.45)}
+.dh{display:flex;align-items:flex-start;gap:10px;padding:16px 18px 6px;position:sticky;top:0;background:var(--bg)}
+.dh h2{font-size:18px;padding-top:4px}.dh form{margin:0 0 0 auto}.dh .help{width:32px;height:32px;font-size:18px}
+.db{padding:0 18px 18px;font-size:15px;line-height:1.6}
+.foot{max-width:1440px;margin:0 auto;padding:0 max(3vw,16px) 40px;font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="app">
+  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--ink)"/><path d="M10 7c8 4 8 14 0 18M22 7c-8 4-8 14 0 18" stroke="var(--accent)" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M12 12h8M12 20h8" stroke="var(--bg)" stroke-width="2" stroke-linecap="round"/></svg>Seqora</h1>
+  <span class="demo">Entwurf mit Beispieldaten · kein Befund</span>
+  <button class="gear" id="gear" aria-label="Einstellungen" title="Einstellungen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<section class="case" aria-label="Variante und Kurationskontext"><div class="casein" id="case"></div></section>
+
+<main class="work">
+  <div class="pane">
+    <div class="mini" id="mini" aria-live="polite"></div>
+    <div class="tabs" role="tablist" aria-label="Ansichten">
+      <button class="tab" role="tab" id="t-ov" aria-controls="p-ov" aria-selected="true">Übersicht</button>
+      <button class="tab" role="tab" id="t-ev" aria-controls="p-ev" aria-selected="false" tabindex="-1">ACMG-Evidenz <span class="n" id="n-ev"></span></button>
+      <button class="tab" role="tab" id="t-rp" aria-controls="p-rp" aria-selected="false" tabindex="-1">Bericht</button>
+    </div>
+    <section class="panel" role="tabpanel" id="p-ov" aria-labelledby="t-ov"></section>
+    <section class="panel" role="tabpanel" id="p-ev" aria-labelledby="t-ev" hidden>
+      <div class="ebar">
+        <div class="chips" role="group" aria-label="Filter" id="filters"></div>
+        <button class="help" data-help="ev" aria-label="Hilfe zur Evidenz">?</button>
+      </div>
+      <div id="confl"></div>
+      <div id="secs"></div>
+    </section>
+    <section class="panel" role="tabpanel" id="p-rp" aria-labelledby="t-rp" hidden></section>
+  </div>
+  <aside class="rail" id="rail" aria-label="Ergebnis"></aside>
+</main>
+<footer class="foot">Klickbarer Entwurf für den Umbau von Seqora. Werte für REVEL und SpliceAI sind Beispielwerte; die Allel-Angaben stammen aus öffentlichen Datenbanken. · <button class="linkbtn" id="simfail">Ausfall von gnomAD simulieren</button></footer>
+
+<dialog id="dlg" aria-labelledby="dlgT"><div class="dh"><h2 id="dlgT"></h2><form method="dialog"><button class="help" aria-label="Schließen">×</button></form></div><div class="db" id="dlgB"></div></dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const LV={VS:'sehr stark',S:'stark',M:'moderat',P:'unterstützend',SA:'eigenständig'};
+const SUF={VS:'VeryStrong',S:'Strong',M:'Moderate',P:'Supporting'};
+const PTS={VS:8,S:4,M:2,P:1};
+const SECTIONS=[['pop','Population'],['pred','Variantentyp, Vorhersagen und Spleißen'],['fun','Funktion'],['known','Bekannte Varianten und Regionen'],['fam','Fall-, Familien- und Segregationsdaten']];
+// id, Abschnitt, Richtung, Kurzbezeichnung, Regel als Frage, Standardstärke, zulässige Stärken (allgemeines Profil)
+const CRIT=[
+ ['BA1','pop','B','Sehr häufig','Ist das Allel häufiger als der BA1-Grenzwert (FAF95 über 5 %)?','SA',['SA']],
+ ['BS1','pop','B','Häufiger als erwartet','Ist das Allel häufiger, als für die Erkrankung zu erwarten wäre?','S',['P','S']],
+ ['PM2','pop','P','Selten oder fehlend','Fehlt das Allel in gnomAD oder ist es extrem selten, bei ausreichender Abdeckung?','P',['P']],
+ ['BS2','pop','B','Gesunde Träger','Bei gesunden Erwachsenen beobachtet, passend zum Erbgang und voller Penetranz?','S',['P','S']],
+ ['PVS1','pred','P','Funktionsverlust','Nullvariante in einem Gen mit Funktionsverlust als Mechanismus (PVS1-Entscheidungsbaum)?','VS',['P','M','S','VS']],
+ ['PM4','pred','P','Proteinlänge verändert','In-frame-Änderung oder Stop-Verlust außerhalb einer Repeat-Region?','M',['P','M']],
+ ['BP3','pred','B','In-frame in Repeat','In-frame-Änderung in einer Repeat-Region ohne bekannte Funktion?','P',['P']],
+ ['PP3','pred','P','Vorhersage schädlich','Sagen kalibrierte Vorhersagen (REVEL, SpliceAI) einen schädlichen Effekt voraus?','P',['P','M','S']],
+ ['BP4','pred','B','Vorhersage harmlos','Sagen kalibrierte Vorhersagen keinen Effekt voraus?','P',['P','M','S']],
+ ['BP7','pred','B','Synonym ohne Spleißeffekt','Synonym oder tief intronisch, ohne vorhergesagten Spleißeffekt?','P',['P']],
+ ['PS3','fun','P','Funktionsstudie schädlich','Zeigen gut etablierte Funktionsstudien einen schädlichen Effekt?','S',['P','M','S']],
+ ['BS3','fun','B','Funktionsstudie ohne Effekt','Zeigen gut etablierte Funktionsstudien keinen Effekt?','S',['P','M','S']],
+ ['PS1','known','P','Gleicher Aminosäureaustausch','Ist derselbe Aminosäureaustausch bereits als pathogen etabliert?','S',['P','M','S']],
+ ['PM5','known','P','Andere Missense an Position','Ist an derselben Position ein anderer pathogener Missense bekannt?','M',['P','M']],
+ ['PM1','known','P','Hotspot oder Domäne','Liegt die Variante in einem Hotspot oder einer kritischen Domäne ohne benigne Varianten?','M',['P','M']],
+ ['PP2','known','P','Missense-sensitives Gen','Missense in einem Gen mit geringer benigner Missense-Rate, in dem Missense krank macht?','P',['P']],
+ ['BP1','known','B','Verkürzender Mechanismus','Missense in einem Gen, in dem fast nur verkürzende Varianten krank machen?','P',['P']],
+ ['PS2','fam','P','De novo, bestätigt','De novo bei bestätigter Elternschaft und passendem Phänotyp?','S',['P','M','S','VS']],
+ ['PM6','fam','P','De novo, unbestätigt','De novo ohne bestätigte Elternschaft?','M',['P','M','S']],
+ ['PM3','fam','P','In trans (rezessiv)','Bei rezessiver Erkrankung in trans mit einer pathogenen Variante?','M',['P','M','S','VS']],
+ ['BP2','fam','B','Mit pathogener Variante','In trans bei dominanter Erkrankung oder in cis mit einer pathogenen Variante beobachtet?','P',['P']],
+ ['PP1','fam','P','Kosegregation','Segregiert die Variante mit der Erkrankung in betroffenen Familienmitgliedern?','P',['P','M','S']],
+ ['BS4','fam','B','Fehlende Segregation','Fehlt die Variante bei betroffenen Familienmitgliedern?','S',['S']],
+ ['PP4','fam','P','Spezifischer Phänotyp','Passt der Phänotyp hochspezifisch zu einer Erkrankung mit einer einzigen genetischen Ursache?','P',['P','M']],
+ ['BP5','fam','B','Andere Ursache','Hat der Fall eine andere gesicherte molekulare Ursache?','P',['P']],
+ ['PS4','fam','P','Häufung bei Betroffenen','Bei Betroffenen deutlich häufiger als in Kontrollen?','S',['P','M','S']]
+].map(([id,sec,side,label,q,def,allowed])=>({id,sec,side,label,q,def,allowed}));
+const C=id=>CRIT.find(c=>c.id===id);
+
+const PROFILES={
+ allg:{name:'ACMG/AMP 2015 mit ClinGen SVI',ver:'Seqora-Regelwerk 2026.12',ok:true,scope:'Allgemeines Profil für Gene ohne hinterlegtes Expertenprofil. Punkte nach Tavtigian 2020, PP3/BP4 nach Pejaver 2022, Spleißen nach Walker 2023, PM2 nur unterstützend.',src:'https://clinicalgenome.org/working-groups/sequence-variant-interpretation/'},
+ enigma:{name:'ClinGen ENIGMA BRCA1/BRCA2 VCEP',ver:'1.2.0',ok:false,scope:'Genspezifische Regeln für BRCA1 und BRCA2. In Seqora noch nicht hinterlegt: Quellen und Evidenz sind einsehbar, die Klassifikation bleibt ausstehend.',src:'https://cspec.genome.network/cspec/ui/svi/doc/GN092?version=1.2.0'}
+};
+
+// ---------- Fallzustand (Beispiel) ----------
+const S={
+ input:'BRCA1:c.181T>G',
+ id:{gene:'BRCA1',c:'c.181T>G',p:'p.(Cys61Gly)',tx:'NM_007294.4',ens:'ENST00000357654.9',asm:'GRCh38',chr:'17',pos:43106487,ref:'A',alt:'C',csq:'Missense',state:'bestaetigt'},
+ ctx:{dis:'Erbliches Brust- und Eierstockkrebs-Syndrom (HBOC)',inh:'AD',prof:'allg'},
+ src:{
+  vep:{name:'Ensembl VEP',st:'ok',time:now(),rel:'Ensembl 115, REST-Schnittstelle',ref:'Gleiches Allel 17:43106487 A>C, MANE Select NM_007294.4',detail:'Folge: missense_variant · REVEL 0,94 · SpliceAI 0,02 (Beispielwerte)',link:'https://www.ensembl.org/Homo_sapiens/Location/View?r=17:43106487-43106487'},
+  gnomad:{name:'gnomAD',st:'err',time:now(),rel:'v4.1 (Exome + Genome)',ref:'Abfrage für 17-43106487-A-C',detail:'Zeitüberschreitung nach 25 s. Häufigkeit unbekannt, nicht „fehlend“.',link:'https://gnomad.broadinstitute.org/variant/17-43106487-A-C?dataset=gnomad_r4'},
+  clinvar:{name:'ClinVar',st:'link',time:'',rel:'NCBI ClinVar',ref:'Suche nach NM_007294.4:c.181T>G',detail:'Abruf noch nicht eingebaut. Einträge mit Erkrankung, Reviewstatus und Datum im ClinVar-Treffer prüfen.',link:'https://www.ncbi.nlm.nih.gov/clinvar/?term=NM_007294.4%3Ac.181T%3EG'}
+ },
+ dec:{PVS1:{st:'na',str:null,why:'Missense-Variante, kein Nullallel.',re:false}},
+ tab:'ov',filter:'alle',open:new Set(),scroll:{},exported:null
+};
+const SRCST={ok:['Abgerufen','b-ok','✓'],load:['Lädt …','b-info','…'],part:['Teilabruf','b-warn','!'],amb:['Mehrdeutig','b-warn','?'],nf:['Nicht gefunden','b-ok','✓'],err:['Fehler','b-err','×'],link:['Nur Link','b-mute','↗']};
+
+// Vorschläge aus den Quellen (hier vereinfacht; später aus engine.js)
+function suggest(){
+ const g=S.src.gnomad.st,s={};
+ if(g==='nf'){s.PM2={st:'pruefen',str:'P',txt:'Allel in gnomAD v4.1 nicht beobachtet. Abdeckung an der Position prüfen, bevor PM2 angerechnet wird.',ev:['gnomAD v4.1: 17-43106487-A-C nicht gefunden (Exome + Genome)','Abdeckung: im gnomAD-Browser prüfen']};
+  s.BA1={st:'nein',txt:'Allel in gnomAD nicht beobachtet.',ev:['gnomAD v4.1: nicht gefunden']};s.BS1={...s.BA1};s.BS2={st:'nein',txt:'Keine Homozygoten oder Träger in gnomAD.',ev:['gnomAD v4.1: nicht gefunden']}}
+ else if(g==='err'||g==='load'){for(const id of['PM2','BA1','BS1','BS2'])s[id]={st:'daten',txt:g==='load'?'gnomAD wird abgefragt.':'gnomAD-Abruf fehlgeschlagen. Keine Aussage zur Häufigkeit möglich.',ev:['gnomAD: '+(g==='load'?'lädt':'Fehler, erneut abrufen')]}}
+ s.PP3={st:'ja',str:'S',txt:'REVEL 0,94 ≥ 0,932 ergibt nach Pejaver 2022 „stark“. Gilt für das allgemeine Profil; Expertenprofile können abweichen.',ev:['REVEL 0,94 (Beispielwert), Ensembl VEP, MANE-Transkript','SpliceAI max. Δ 0,02 (Beispielwert): kein Spleißeffekt']};
+ s.BP4={st:'nein',txt:'REVEL über 0,290; kein benigner Vorhersagewert.',ev:['REVEL 0,94 (Beispielwert)']};
+ s.PVS1={st:'na',txt:'Missense-Variante, kein Nullallel.',ev:['VEP-Folge: missense_variant']};
+ for(const id of['PM4','BP3'])s[id]={st:'na',txt:'Keine In-frame-Längenänderung.',ev:['VEP-Folge: missense_variant']};
+ s.BP7={st:'na',txt:'Nicht synonym.',ev:['VEP-Folge: missense_variant']};
+ s.BP1={st:'nein',txt:'BRCA1: Missense kann pathogen sein; BP1 nicht vorgesehen.',ev:[]};
+ return s;
+}
+let SUG=suggest();
+
+// Zeilenstatus: Entscheidung vor Vorschlag
+function rowState(id){
+ const d=S.dec[id],s=SUG[id];
+ if(d){
+  if(d.re)return['re','Neu prüfen','↻'];
+  const dev=s&&['ja','nein','na'].includes(s.st)&&(s.st!==d.st||(d.st==='ja'&&s.str&&d.str!==s.str));
+  if(dev&&!d.why.trim())return['reason','Begründung fehlt','!'];
+  if(d.st==='ja')return['yes','Erfüllt','✓'];
+  if(d.st==='nein')return['no','Nicht erfüllt','–'];
+  if(d.st==='na')return['na','Nicht anwendbar','∅'];
+  return['data','Offen, Daten fehlen','…'];
+ }
+ if(!s||s.st==='keiner')return['none','Nicht geprüft','○'];
+ if(s.st==='daten')return['data','Offen, Daten fehlen','…'];
+ if(s.st==='ja'||s.st==='pruefen')return['todo','Zu prüfen','●'];
+ return['none','Nicht geprüft','○'];
+}
+const isOpen=id=>['todo','reason','re'].includes(rowState(id)[0])||(rowState(id)[0]==='data'&&!!SUG[id]);
+function sugText(s){if(!s||s.st==='keiner')return'Kein automatischer Vorschlag';return{ja:'Erfüllt'+(s.str?', '+LV[s.str]:''),nein:'Nicht erfüllt',na:'Nicht anwendbar',pruefen:'Prüfung erforderlich',daten:'Daten fehlen'}[s.st]}
+function applied(){const e={};for(const[id,d]of Object.entries(S.dec))if(d.st==='ja'&&!d.re)e[id]=d.str||C(id).def;return e}
+const code=(id,l)=>id+(l&&l!==C(id).def&&l!=='SA'?'_'+SUF[l]:'');
+
+function conflicts(e){
+ const out=[];
+ if(e.PVS1&&e.PM4)out.push({b:true,ids:['PVS1','PM4'],t:'PVS1 und PM4 schließen sich aus.'});
+ if(e.PP3&&e.BP4)out.push({b:true,ids:['PP3','BP4'],t:'PP3 und BP4 widersprechen sich für dieselbe Vorhersage.'});
+ if(e.PS2&&e.PM6)out.push({b:true,ids:['PS2','PM6'],t:'PS2 und PM6 nicht gleichzeitig für denselben Fall.'});
+ if(e.PVS1&&e.PP3)out.push({b:false,ids:['PVS1','PP3'],t:'PVS1 und PP3: denselben Effekt nicht doppelt werten.'});
+ const p=Object.keys(e).filter(i=>C(i).side==='P'),b=Object.keys(e).filter(i=>C(i).side==='B');
+ if(p.length&&b.length)out.push({b:false,ids:[...p,...b],t:'Pathogene und benigne Evidenz gleichzeitig angerechnet. Begründungen prüfen.'});
+ return out;
+}
+function score(e){
+ let p=0;for(const[id,l]of Object.entries(e)){if(l==='SA')continue;p+=(C(id).side==='P'?1:-1)*PTS[l]}
+ if(e.PP3&&e.PM1){const s=PTS[e.PP3]+PTS[e.PM1];if(s>4)p-=s-4}
+ const ba1=!!e.BA1,cls=ba1?'Benigne':p>=10?'Pathogen':p>=6?'Wahrscheinlich pathogen':p>=0?'VUS':p>=-6?'Wahrscheinlich benigne':'Benigne';
+ return{p,cls,ba1};
+}
+function rules2015(e){
+ const n={VS:0,S:0,M:0,P:0},b={SA:0,S:0,P:0};
+ for(const[id,l]of Object.entries(e)){if(C(id).side==='P')n[l]++;else if(l==='SA')b.SA++;else if(l==='S')b.S++;else b.P++}
+ let pat=null;
+ if(n.VS>=1&&(n.S>=1||n.M>=2||(n.M===1&&n.P===1)||n.P>=2))pat='Pathogen';else if(n.S>=2)pat='Pathogen';
+ else if(n.S===1&&(n.M>=3||(n.M===2&&n.P>=2)||(n.M===1&&n.P>=4)))pat='Pathogen';
+ else if((n.VS===1&&n.M===1)||(n.S===1&&n.M>=1)||(n.S===1&&n.P>=2)||n.M>=3||(n.M===2&&n.P>=2)||(n.M===1&&n.P>=4))pat='Wahrscheinlich pathogen';
+ let ben=null;if(b.SA>=1||b.S>=2)ben='Benigne';else if((b.S===1&&b.P>=1)||b.P>=2)ben='Wahrscheinlich benigne';
+ return pat&&ben?'VUS (widersprüchlich)':pat||ben||'VUS';
+}
+function evaluate(){
+ const e=applied(),cf=conflicts(e),open=CRIT.filter(c=>isOpen(c.id)),prof=PROFILES[S.ctx.prof];
+ let block='';
+ if(S.id.state!=='bestaetigt')block='Variantenidentität ist noch nicht bestätigt.';
+ else if(!S.ctx.dis.trim())block='Erkrankung fehlt. Bitte im Kopf eintragen.';
+ else if(!prof.ok)block=`Profil „${prof.name}“ ist in Seqora noch nicht hinterlegt.`;
+ else if(cf.some(c=>c.b))block='Blockierender Konflikt: '+cf.filter(c=>c.b).map(c=>c.t).join(' ');
+ const sc=score(e);
+ return{e,cf,open,block,sc,r15:rules2015(e),prof};
+}
+const clsColor=c=>/Pathogen/.test(c)?'var(--pat)':/Benigne/.test(c)?'var(--ben)':'var(--vus)';
+
+// ---------- Kopf ----------
+const INH={AD:'autosomal-dominant',AR:'autosomal-rezessiv',XL:'X-chromosomal',U:'unbekannt'};
+let editing=false;
+function renderCase(){
+ const i=S.id,c=S.ctx,p=PROFILES[c.prof],re=Object.values(S.dec).filter(d=>d.re).length;
+ if(editing){$('case').innerHTML=`<div class="qrow"><label class="vh" for="q">Variante</label><input id="q" value="${esc(S.input)}" placeholder="z. B. BRCA1:c.181T>G, NM_007294.4:c.181T>G, 17-43106487-A-C oder rs28897672" spellcheck="false" autocomplete="off"><button class="btn" id="resolve">Variante auflösen</button><button class="btn ghost" id="cancelEdit">Abbrechen</button><p class="hint" style="margin:0">Enter startet den Abruf. Im Entwurf führt jede Eingabe zum Beispielallel. Beispiel: <button class="linkbtn" id="ex">BRCA1:c.181T>G</button>. Ein Wechsel verwirft die Entscheidungen zur bisherigen Variante.</p></div>`;$('q').focus();return}
+ $('case').innerHTML=`<div class="ident">
+  <div><div class="k">Variante <span class="badge ${i.state==='bestaetigt'?'b-ok':'b-warn'}">${i.state==='bestaetigt'?'✓ Identität bestätigt':'? zu bestätigen'}</span></div>
+   <div class="v mono"><span class="nw">${esc(i.gene)} · ${esc(i.c)}</span> · <span class="nw">${esc(i.p)}</span></div>
+   <div class="s">Eingabe: <code>${esc(S.input)}</code> · ${esc(i.csq)}</div></div>
+  <div><div class="k">Referenz</div>
+   <div class="v mono">${esc(i.tx)} · ${esc(i.asm)}</div>
+   <div class="s mono">${esc(i.chr)}:${i.pos} ${esc(i.ref)}&gt;${esc(i.alt)} · MANE Select ${esc(i.ens)}</div></div>
+  <div class="acts"><button class="btn ghost sm" id="newVar">Andere Variante</button></div>
+  <div class="cx"><div class="k">Kurationskontext <button class="help" data-help="ctx" aria-label="Hilfe zum Kurationskontext">?</button></div>
+   <div class="cxf"><label>Erkrankung<input id="dis" value="${esc(c.dis)}" placeholder="Erkrankung eintragen"></label>
+   <label>Erbgang<select id="inh">${Object.entries(INH).map(([k,v])=>`<option value="${k}"${k===c.inh?' selected':''}>${v}</option>`).join('')}</select></label>
+   <label>Regelprofil<select id="prof">${Object.entries(PROFILES).map(([k,v])=>`<option value="${k}"${k===c.prof?' selected':''}>${esc(v.name)} · ${esc(v.ver)}</option>`).join('')}</select></label></div>
+   <p style="margin:8px 0 0;font-size:14px"><button class="linkbtn" id="showProf" aria-expanded="false" aria-controls="profbox">Profil anzeigen</button> · Quelle, Version und Geltungsbereich</p></div>
+ </div>
+ <div class="profbox" id="profbox" hidden><p><b>${esc(p.name)}</b> · Version ${esc(p.ver)} ${p.ok?'<span class="badge b-ok">✓ in Seqora hinterlegt</span>':'<span class="badge b-warn">! noch nicht hinterlegt</span>'}</p><p>${esc(p.scope)}</p><p><a href="${esc(p.src)}" target="_blank" rel="noopener noreferrer">Quelle des Profils ↗</a></p>${c.prof==='allg'?'<p class="hint">Für BRCA1 gibt es ein ClinGen-Expertenprofil (ENIGMA). Das allgemeine Profil ist dafür nur eingeschränkt geeignet.</p>':''}</div>
+ ${re?`<div class="recheck" role="status">Kontext geändert: ${re} ${re===1?'Entscheidung muss':'Entscheidungen müssen'} neu geprüft werden. <button class="linkbtn" data-jump="${esc(Object.keys(S.dec).find(k=>S.dec[k].re))}">Zur ersten</button></div>`:''}`;
+}
+function ctxChanged(){for(const d of Object.values(S.dec))d.re=true;renderAll()}
+
+// ---------- Übersicht ----------
+function renderOverview(){
+ const i=S.id;
+ const cards=Object.entries(S.src).map(([k,s])=>{const[t,cl,ic]=SRCST[s.st];return`<article class="src${s.st==='err'?' err':''}" aria-labelledby="sh-${k}"><h3 id="sh-${k}">${esc(s.name)} <span class="badge ${cl}"><span aria-hidden="true">${ic}</span> ${t}</span></h3>
+  <dl><dt>Release</dt><dd>${esc(s.rel)}</dd><dt>Bezug</dt><dd>${esc(s.ref)}</dd>${s.time?`<dt>Abruf</dt><dd class="mono">${esc(s.time)}</dd>`:''}</dl>
+  <p style="margin:4px 0 0;font-size:15px">${esc(s.detail)}</p>
+  <div class="act"><a href="${esc(s.link)}" target="_blank" rel="noopener noreferrer">Treffer öffnen ↗</a>${s.st==='err'||s.st==='ok'||s.st==='nf'?`<button class="btn ghost sm" data-retry="${k}"${s.st==='load'?' disabled':''}>Erneut abrufen</button>`:''}</div></article>`}).join('');
+ const g=S.src.gnomad;
+ $('p-ov').innerHTML=`<h2>Quellen <button class="help" data-help="src" aria-label="Hilfe zu den Quellen">?</button></h2>
+ <div class="srcs">${cards}</div>
+ <div class="facts">
+  <div class="fact"><span>Folge (VEP, MANE)</span><b>missense_variant</b></div>
+  <div class="fact"><span>gnomAD v4.1</span><b>${g.st==='nf'?'nicht beobachtet':g.st==='err'?'unbekannt':'…'}</b></div>
+  <div class="fact"><span>REVEL (Beispiel)</span><b>0,94</b></div>
+  <div class="fact"><span>SpliceAI max. Δ (Beispiel)</span><b>0,02</b></div>
+ </div>
+ <p class="hint" style="margin-top:14px">Ein Abruffehler ist keine negative Evidenz: Werte bleiben „unbekannt“, bis die Quelle geantwortet hat.</p>
+ <button class="btn" style="margin-top:8px" data-tab="ev">Weiter zur ACMG-Evidenz</button>`;
+}
+
+// ---------- Evidenz ----------
+const FILTERS=[['alle','Alle'],['todo','Zu prüfen'],['ang','Angerechnet'],['konf','Konflikte']];
+function visible(id,ev){
+ const f=S.filter;if(f==='alle')return true;if(f==='todo')return isOpen(id);if(f==='ang')return id in ev.e;
+ return ev.cf.some(c=>c.ids.includes(id));
+}
+function rowHead(c){
+ const[k,t,ic]=rowState(c.id),d=S.dec[c.id],s=SUG[c.id];
+ const str=d&&d.st==='ja'?`${code(c.id,d.str)} · ${LV[d.str||c.def]}`:'';
+ return`<span class="code">${c.id}</span><span class="lbl"><b>${esc(c.label)}</b><small>${esc((s&&s.ev[0])||'Beleg ergänzen')}</small></span><span class="sug">${esc(sugText(s))}</span><span class="cst"><span class="stt s-${k}"><i aria-hidden="true">${ic}</i>${t}</span></span><span class="str">${esc(str)}</span><span class="car" aria-hidden="true">›</span>`;
+}
+function rowDetail(c){
+ const d=S.dec[c.id]||{},s=SUG[c.id],cur=d.st||'',str=d.str||(s&&s.str)||c.def;
+ const opts=c.allowed.map(l=>`<button class="chip yes" data-act="ja" data-str="${l}" aria-pressed="${cur==='ja'&&(d.str||c.def)===l}">Erfüllt, ${LV[l]}</button>`).join('');
+ const take=s&&['ja','nein','na'].includes(s.st)?`<button class="btn ghost sm" data-act="take">Vorschlag übernehmen</button>`:'';
+ const dev=s&&['ja','nein','na'].includes(s.st)&&cur&&(s.st!==cur||(cur==='ja'&&s.str&&d.str!==s.str));
+ return`<p class="q">${esc(c.q)}</p>
+ <h4>Beleg</h4>${s&&s.ev.length?`<ul class="ev">${s.ev.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="hint" style="margin:0">Kein Beleg aus den Quellen. Eigenen Beleg in der Begründung angeben (Kennung, z. B. PMID, und kurze Aussage).</p>'}
+ <h4>Vorschlag des Systems</h4><div class="sugbox"><b>${esc(sugText(s))}</b>${s&&s.txt?' · '+esc(s.txt):''}</div>
+ <h4 id="dl-${c.id}">Fachliche Entscheidung</h4>
+ <div class="dec" role="group" aria-labelledby="dl-${c.id}">${opts}<button class="chip" data-act="nein" aria-pressed="${cur==='nein'}">Nicht erfüllt</button><button class="chip" data-act="na" aria-pressed="${cur==='na'}">Nicht anwendbar</button><button class="chip" data-act="offen" aria-pressed="${cur==='offen'}">Offen, Daten fehlen</button>${take}${cur?'<button class="btn ghost sm" data-act="clear">Zurücksetzen</button>':''}${d.re?'<button class="btn sm" data-act="confirm">Unverändert bestätigen</button>':''}</div>
+ <h4><label for="why-${c.id}">Begründung${dev?' (Pflicht bei Abweichung vom Vorschlag)':''}</label></h4>
+ <textarea id="why-${c.id}" data-why="${c.id}" placeholder="Kurz begründen, mit Beleg (z. B. PMID, Datenbankkennung). Keine Patientendaten."${cur?'':' disabled'}>${esc(d.why||'')}</textarea>
+ ${cur?'':'<p class="hint flag">Zuerst eine Entscheidung wählen, dann begründen.</p>'}
+ ${d.re?'<p class="flag s-re">Erkrankung, Erbgang oder Profil wurden geändert. Diese Entscheidung zählt erst wieder nach erneuter Prüfung.</p>':''}`;
+}
+function rowHTML(c,ev){
+ const o=S.open.has(c.id);
+ return`<div class="row ${c.side}${o?' open':''}" id="r-${c.id}"${visible(c.id,ev)?'':' hidden'}><button class="rh" aria-expanded="${o}" aria-controls="rd-${c.id}" id="rh-${c.id}">${rowHead(c)}</button><div class="rd" id="rd-${c.id}"${o?'':' hidden'}>${o?rowDetail(c):''}</div></div>`;
+}
+function renderEvidence(){
+ const ev=evaluate();
+ $('filters').innerHTML=FILTERS.map(([k,t])=>{const n=k==='todo'?ev.open.length:k==='ang'?Object.keys(ev.e).length:k==='konf'?ev.cf.length:CRIT.length;return`<button class="chip" data-filter="${k}" aria-pressed="${S.filter===k}">${t} <span class="mono">${n}</span></button>`}).join('');
+ $('confl').innerHTML=ev.cf.length?`<div class="conf" role="status"><b>Konflikte</b><ul>${ev.cf.map(c=>`<li>${c.b?'<b>Blockiert:</b> ':''}${esc(c.t)} ${c.ids.slice(0,4).map(i=>`<button class="linkbtn" data-jump="${i}">${i}</button>`).join(' ')}</li>`).join('')}</ul></div>`:'';
+ $('secs').innerHTML=SECTIONS.map(([k,t])=>{const cs=CRIT.filter(c=>c.sec===k),vis=cs.filter(c=>visible(c.id,ev)).length,op=cs.filter(c=>isOpen(c.id)).length;
+  return`<section class="sec" aria-labelledby="sh-${k}"${vis?'':' hidden'}><h3 id="sh-${k}">${esc(t)} <span class="cnt">${op?op+' zu prüfen':'nichts offen'}</span></h3><div class="cols" aria-hidden="true"><span>Code</span><span>Kriterium · Beleg</span><span>Vorschlag</span><span>Kurationsstatus</span><span>Angerechnet</span><span></span></div>${cs.map(c=>rowHTML(c,ev)).join('')}</section>`}).join('')+(CRIT.some(c=>visible(c.id,ev))?'':`<p class="empty">Keine Kriterien in diesem Filter. <button class="linkbtn" data-filter="alle">Alle zeigen</button></p>`);
+ $('n-ev').textContent=ev.open.length?ev.open.length+' offen':'';
+}
+function refreshRow(id,focusSel){
+ const c=C(id),el=$('r-'+id);if(!el)return;
+ el.outerHTML=rowHTML(c,evaluate());
+ if(focusSel){const f=$('r-'+id).querySelector(focusSel);if(f)f.focus()}
+}
+
+// ---------- Ergebnisleiste ----------
+function renderRail(){
+ const ev=evaluate(),{sc,block,open,cf,e,prof}=ev,ids=Object.keys(e),re=Object.keys(S.dec).filter(k=>S.dec[k].re);
+ const pinX=sc.ba1?0:((Math.max(-10,Math.min(12,sc.p))+10)/22*100);
+ const main=block?`<div class="pend">Bewertung ausstehend</div><p style="margin:6px 0 0;font-size:15px">${esc(block)}</p><p class="hint">Kein VUS: es wurde keine Klasse berechnet.</p>`
+  :`<div class="cls" style="color:${clsColor(sc.cls)}">${esc(sc.cls)}</div><div class="pts">${sc.ba1?'BA1 (eigenständig)':(sc.p>0?'+':'')+sc.p+' Punkte'}${open.length?' · vorläufig':''}</div>
+   <div class="scale" aria-hidden="true"><div class="bar"></div><div class="pin" style="left:${pinX}%"></div></div><div class="ticks" aria-hidden="true"><span>benigne</span><span>VUS</span><span>pathogen</span></div>
+   ${open.length?`<p class="hint" style="margin:8px 0 0">Vorläufig, solange ${open.length} Prüfpunkt${open.length===1?'':'e'} offen ${open.length===1?'ist':'sind'}.</p>`:''}`;
+ $('rail').innerHTML=`<section class="rcard" aria-labelledby="rr-h"><h2 id="rr-h">Rechnerischer Vorschlag <button class="help" data-help="res" aria-label="Hilfe zum Ergebnis">?</button></h2>${main}
+  <div class="kv" style="margin-top:10px"><span>Profil</span><b>${esc(prof.name)} ${esc(prof.ver)}</b></div>
+  <div class="kv"><span>Kurationsstatus</span><b>Entwurf</b></div>
+  ${block?'':`<details class="cmp"><summary>Vergleich: Kombinationsregeln 2015</summary><p style="margin:4px 0">Richards 2015: <b>${esc(ev.r15)}</b>. Zählt dieselben angerechneten Kriterien nach den ursprünglichen Kombinationsregeln statt nach Punkten.</p></details>`}</section>
+ <section class="rcard" aria-labelledby="ro-h"><h2 id="ro-h">Offene Prüfpunkte · ${open.length}</h2>
+  ${open.length?`<ul class="todo">${open.slice(0,6).map(c=>`<li><span class="mono" style="min-width:3.4em">${c.id}</span><button data-jump="${c.id}">${esc(rowState(c.id)[1])}: ${esc(c.label)}</button></li>`).join('')}</ul>${open.length>6?`<p class="hint">und ${open.length-6} weitere</p>`:''}<button class="btn next" id="nextOpen">Nächsten offenen Punkt öffnen</button>`:'<p class="hint" style="margin:6px 0 0">Keine offenen Pflichtpunkte.</p>'}</section>
+ <section class="rcard" aria-labelledby="ra-h"><h2 id="ra-h">Gewertet · ${ids.length}</h2>
+  <div class="used">${ids.length?ids.map(i=>`<button class="${C(i).side}" data-jump="${i}" aria-label="${i} ${LV[e[i]]}, zur Zeile">${code(i,e[i])}</button>`).join(''):'<span class="hint">Noch kein Kriterium angerechnet. Vorschläge zählen erst nach fachlicher Entscheidung.</span>'}</div>
+  ${cf.length?`<p style="margin:10px 0 0;font-size:14px;color:var(--pat)">${cf.length} Konflikt${cf.length===1?'':'e'} · <button class="linkbtn" data-filter-go="konf">anzeigen</button></p>`:''}
+  ${re.length?`<p style="margin:8px 0 0;font-size:14px" class="s-re">${re.length} Entscheidung${re.length===1?'':'en'} neu zu prüfen, zählen derzeit nicht.</p>`:''}</section>`;
+ $('mini').innerHTML=block?`<b style="color:var(--warn)">Bewertung ausstehend</b><span class="hint">${esc(block)}</span><button class="linkbtn" data-go-rail>Details</button>`
+  :`<b style="color:${clsColor(sc.cls)}">${esc(sc.cls)}</b><span class="pts">${sc.ba1?'BA1':(sc.p>0?'+':'')+sc.p}${open.length?' · vorläufig':''}</span><span class="hint">${open.length} offen</span>${open.length?'<button class="btn sm" data-next>Nächster Punkt</button>':''}<button class="linkbtn" data-go-rail>Details</button>`;
+}
+
+// ---------- Bericht ----------
+function reportText(ev){
+ const i=S.id,c=S.ctx,p=ev.prof,L=[];
+ L.push(ev.block?'SEQORA · UNVOLLSTÄNDIGER KURATIONSENTWURF':'SEQORA · KURATIONSENTWURF');
+ L.push(`Stand: ${now()} · Seqora Entwurf 2.0 (Prototyp)`,'');
+ L.push(`Variante:     ${i.gene} ${i.c} ${i.p}`,`Referenz:     ${i.tx} (MANE Select), ${i.asm}, ${i.chr}:${i.pos} ${i.ref}>${i.alt}`,`Eingabe:      ${S.input}`);
+ L.push(`Erkrankung:   ${c.dis||'– fehlt –'}`,`Erbgang:      ${INH[c.inh]}`,`Regelprofil:  ${p.name}, Version ${p.ver}`,'');
+ L.push('Quellen:');for(const s of Object.values(S.src))L.push(`  ${s.name}: ${SRCST[s.st][0]} · ${s.rel}${s.time?' · '+s.time:''}`);
+ L.push('','Angerechnete Kriterien:');
+ const e=ev.e;if(!Object.keys(e).length)L.push('  keine');
+ for(const[id,l]of Object.entries(e)){const d=S.dec[id],s=SUG[id],dev=s&&s.st==='ja'&&s.str&&s.str!==d.str;L.push(`  ${code(id,l)} (${LV[l]}${l==='SA'?'':', '+(C(id).side==='P'?'+':'−')+PTS[l]})${dev?' – abweichend vom Vorschlag '+LV[s.str]:''}`);if(d.why)L.push('    Begründung: '+d.why)}
+ const neg=Object.entries(S.dec).filter(([,d])=>d.st==='nein'||d.st==='na');
+ if(neg.length){L.push('','Geprüft, nicht angerechnet:');for(const[id,d]of neg)L.push(`  ${id}: ${d.st==='nein'?'nicht erfüllt':'nicht anwendbar'}${d.why?' – '+d.why:''}`)}
+ L.push('','Offene Punkte:');if(!ev.open.length)L.push('  keine');for(const c2 of ev.open)L.push(`  ${c2.id}: ${rowState(c2.id)[1]}`);
+ if(ev.cf.length){L.push('','Konflikte:');for(const x of ev.cf)L.push(`  ${x.b?'[blockierend] ':''}${x.t}`)}
+ L.push('');
+ if(ev.block)L.push(`Rechnerischer Vorschlag: ausstehend – ${ev.block}`);
+ else L.push(`Rechnerischer Vorschlag: ${ev.sc.cls} (${ev.sc.ba1?'BA1':ev.sc.p+' Punkte'}, Tavtigian 2020)${ev.open.length?' – vorläufig':''}`,`Vergleich Regeln 2015:   ${ev.r15}`);
+ L.push('Kurationsstatus:         Entwurf','','Softwarevorschlag. Fachliche Prüfung und Freigabe durch das Labor erforderlich.','Beispieldaten (REVEL, SpliceAI) – kein Befund.');
+ return L.join('\n');
+}
+function renderReport(){
+ const ev=evaluate(),t=reportText(ev),stale=S.exported&&S.exported!==t;
+ $('p-rp').innerHTML=`<h2>Kurationsentwurf <button class="help" data-help="rep" aria-label="Hilfe zum Bericht">?</button></h2>
+ ${ev.block?`<div class="block"><b>Kein klassifizierter Bericht.</b> ${esc(ev.block)} Ein unvollständiger Entwurf ist als solcher gekennzeichnet und nennt den Grund.</div>`:''}
+ ${stale?'<p class="block" style="border-color:var(--warn)">Der Fallstand hat sich seit dem letzten Kopieren geändert. Der früher kopierte Text ist veraltet.</p>':''}
+ <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px"><button class="btn" id="copy">${ev.block?'Unvollständigen Entwurf kopieren':'Entwurf kopieren'}</button><span class="hint" id="copied" aria-live="polite"></span></div>
+ <div class="rep" id="rep" tabindex="0" aria-label="Berichtsvorschau">${esc(t)}</div>`;
+}
+
+// ---------- Zusammenspiel ----------
+function renderAll(){renderCase();renderOverview();renderEvidence();renderRail();renderReport()}
+function lite(){renderRail();renderReport();const ev=evaluate();$('n-ev').textContent=ev.open.length?ev.open.length+' offen':'';
+ $('filters').querySelectorAll('[data-filter]').forEach(b=>{const k=b.dataset.filter,n=k==='todo'?ev.open.length:k==='ang'?Object.keys(ev.e).length:k==='konf'?ev.cf.length:CRIT.length;b.querySelector('.mono').textContent=n})}
+function setTab(t,focus){
+ S.scroll[S.tab]=scrollY;S.tab=t;
+ for(const[k,p]of[['ov','p-ov'],['ev','p-ev'],['rp','p-rp']]){const b=$('t-'+k);b.setAttribute('aria-selected',k===t);b.tabIndex=k===t?0:-1;$(p).hidden=k!==t}
+ if(focus)$('t-'+t).focus();
+ if(S.scroll[t]!=null)scrollTo({top:S.scroll[t]});
+}
+function jump(id){
+ if(S.filter!=='alle'&&!visible(id,evaluate())){S.filter='alle'}
+ S.open.add(id);setTab('ev');renderEvidence();
+ const r=$('r-'+id);r.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('rh-'+id).focus({preventScroll:true});
+}
+function nextOpen(){const o=evaluate().open;if(o.length)jump(o[0].id)}
+function decide(id,act,str){
+ const c=C(id),s=SUG[id],d=S.dec[id]||{why:''};
+ if(act==='clear'){delete S.dec[id]}
+ else if(act==='confirm'){d.re=false;S.dec[id]=d}
+ else if(act==='take'){S.dec[id]={st:s.st,str:s.st==='ja'?(s.str||c.def):null,why:d.why||'Vorschlag übernommen: '+s.txt,re:false}}
+ else S.dec[id]={st:act,str:act==='ja'?str:null,why:d.why||'',re:false};
+ refreshRow(id,`[data-act="${act}"]${str?`[data-str="${str}"]`:''}`);lite();
+ const box=$('confl');const ev=evaluate();box.innerHTML=ev.cf.length?`<div class="conf" role="status"><b>Konflikte</b><ul>${ev.cf.map(x=>`<li>${x.b?'<b>Blockiert:</b> ':''}${esc(x.t)} ${x.ids.slice(0,4).map(i=>`<button class="linkbtn" data-jump="${i}">${i}</button>`).join(' ')}</li>`).join('')}</ul></div>`:'';
+ if(Object.values(S.dec).every(x=>!x.re))renderCase();
+}
+function retry(k){
+ const s=S.src[k];s.st='load';SUG=suggest();renderOverview();lite();renderEvidence();
+ setTimeout(()=>{s.time=now();if(k==='gnomad'){s.st='nf';s.detail='17-43106487-A-C in gnomAD v4.1 nicht beobachtet (Exome + Genome). Abdeckung an der Position prüfen.'}else s.st='ok';
+  for(const id of['PM2','BA1','BS1','BS2'])if(k==='gnomad'&&S.dec[id])S.dec[id].re=true;
+  SUG=suggest();renderAll();const b=document.querySelector(`[data-retry="${k}"]`);if(b&&S.tab==='ov')b.focus()},1200);
+}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button,a');if(!t)return;const ds=t.dataset;
+ if(t.classList.contains('rh')){const id=t.id.slice(3);S.open.has(id)?S.open.delete(id):S.open.add(id);refreshRow(id,'#rh-'+id);return}
+ if(ds.act){decide(t.closest('.row').id.slice(2),ds.act,ds.str);return}
+ if(ds.jump){jump(ds.jump);return}
+ if(ds.filter){S.filter=ds.filter;renderEvidence();const b=document.querySelector(`#filters [data-filter="${ds.filter}"]`);if(b)b.focus();return}
+ if(ds.filterGo){S.filter=ds.filterGo;setTab('ev');renderEvidence();return}
+ if(ds.tab){setTab(ds.tab,true);return}
+ if(ds.retry){retry(ds.retry);return}
+ if(ds.help){openHelp(ds.help);return}
+ if('next'in ds||t.id==='nextOpen'){nextOpen();return}
+ if('goRail'in ds){$('rail').scrollIntoView({behavior:'smooth'});return}
+ if(t.getAttribute('role')==='tab'){setTab(t.id.slice(2));return}
+ switch(t.id){
+  case'showProf':{const b=$('profbox');b.hidden=!b.hidden;t.setAttribute('aria-expanded',!b.hidden);break}
+  case'newVar':editing=true;renderCase();break;
+  case'cancelEdit':editing=false;renderCase();break;
+  case'ex':$('q').value='BRCA1:c.181T>G';break;
+  case'resolve':resolve();break;
+  case'copy':copy();break;
+  case'gear':openSettings();break;
+  case'simfail':S.src.gnomad.st='err';S.src.gnomad.time=now();S.src.gnomad.detail='Zeitüberschreitung nach 25 s. Vorhandene Daten bleiben sichtbar, Häufigkeit gilt als unbekannt.';SUG=suggest();renderAll();setTab('ov');break;
+ }
+});
+function resolve(){
+ const q=$('q').value.trim();if(!q){$('q').setAttribute('aria-invalid','true');return}
+ S.input=q;S.dec={};S.open.clear();S.exported=null;editing=false;
+ for(const s of Object.values(S.src))if(s.st!=='link'){s.st='ok';s.time=now()}
+ S.src.gnomad.st='nf';S.src.gnomad.detail='17-43106487-A-C in gnomAD v4.1 nicht beobachtet (Exome + Genome). Abdeckung an der Position prüfen.';
+ SUG=suggest();renderAll();setTab('ov');
+}
+document.addEventListener('keydown',e=>{
+ if(e.target.id==='q'&&e.key==='Enter'){resolve();return}
+ if(e.target.getAttribute?.('role')==='tab'&&['ArrowLeft','ArrowRight'].includes(e.key)){const o=['ov','ev','rp'],i=o.indexOf(S.tab);setTab(o[(i+(e.key==='ArrowRight'?1:2))%3],true);e.preventDefault()}
+});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.dataset.why){const id=t.dataset.why;if(S.dec[id]){S.dec[id].why=t.value;const h=$('rh-'+id);h.innerHTML=rowHead(C(id));lite()}}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='dis'){S.ctx.dis=t.value;ctxChanged();$('dis').focus()}
+ if(t.id==='inh'){S.ctx.inh=t.value;ctxChanged();$('inh').focus()}
+ if(t.id==='prof'){S.ctx.prof=t.value;ctxChanged();$('prof').focus()}
+});
+async function copy(){const t=reportText(evaluate());try{await navigator.clipboard.writeText(t);$('copied').textContent='Kopiert. Dieser Stand ist jetzt der exportierte.'}catch{const r=document.createRange();r.selectNodeContents($('rep'));getSelection().removeAllRanges();getSelection().addRange(r);$('copied').textContent='Markiert, bitte manuell kopieren.'}S.exported=t}
+
+// ---------- Hilfe und Einstellungen ----------
+const HELP={
+ ctx:['Kurationskontext','<p>Eine Variante wird immer für eine bestimmte Erkrankung und einen Erbgang bewertet. Das Regelprofil legt fest, welche Kriterien mit welcher Stärke zulässig sind.</p><p>Ändern Sie Erkrankung, Erbgang oder Profil, markiert Seqora alle bisherigen Entscheidungen als „Neu prüfen“. Sie zählen erst wieder, wenn Sie sie bestätigen.</p>'],
+ src:['Quellen','<p>Jede Karte zeigt den Abrufstatus, das Release und worauf sich der Treffer bezieht. „Fehler“ heißt: keine Aussage möglich. Das ist etwas anderes als „Nicht gefunden“, das eine echte Antwort der Datenbank ist.</p><p>Eine ausgefallene Quelle lässt sich einzeln erneut abrufen; Ihre übrigen Entscheidungen bleiben erhalten.</p>'],
+ ev:['ACMG-Evidenz','<p>Jede Zeile ist ein Kriterium. Links der Beleg, dann der Vorschlag des Systems, der Kurationsstatus und die angerechnete Stärke. Zeile anklicken öffnet die Details mit Entscheidung und Begründung.</p><p>Vorschläge zählen erst, wenn Sie entscheiden. Weichen Sie vom Vorschlag ab, ist eine Begründung Pflicht.</p><ul><li>● Zu prüfen: Vorschlag liegt vor, Entscheidung fehlt</li><li>… Offen, Daten fehlen: Quelle hat nicht geantwortet</li><li>○ Nicht geprüft: kein automatischer Vorschlag</li><li>↻ Neu prüfen: Kontext hat sich geändert</li></ul>'],
+ res:['Rechnerischer Vorschlag','<p>Die Klasse wird aus den angerechneten Kriterien nach dem Punktesystem von Tavtigian 2020 berechnet: pathogen ab 10, wahrscheinlich pathogen 6 bis 9, VUS 0 bis 5, wahrscheinlich benigne −1 bis −6, benigne ab −7.</p><p>„Bewertung ausstehend“ bedeutet, dass gar keine Klasse berechnet wurde, etwa weil das Profil fehlt oder ein Konflikt blockiert. Das ist kein VUS.</p><p>Der Kurationsstatus bleibt „Entwurf“. Eine Freigabe erfolgt im Labor, nicht in Seqora.</p>'],
+ rep:['Kurationsentwurf','<p>Die Vorschau entsteht aus demselben Fallstand wie die Ergebnisleiste. Sie enthält Variante, Referenz, Erkrankung, Profil, Quellen mit Release, die begründeten Entscheidungen und offene Punkte.</p><p>Ändert sich der Fall nach dem Kopieren, weist Seqora darauf hin, dass der früher kopierte Text veraltet ist.</p>']
+};
+function openHelp(k){const[t,b]=HELP[k];$('dlgT').textContent=t;$('dlgB').innerHTML=b;$('dlg').showModal()}
+const SKEY='seqora-einstellungen';
+const getSet=()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}')}catch{return{}}};
+const putSet=o=>{try{localStorage.setItem(SKEY,JSON.stringify(o))}catch{}};
+function applySet(){const o=getSet(),r=document.documentElement;if(o.theme==='light'||o.theme==='dark')r.dataset.theme=o.theme;else if(o.theme==='system')delete r.dataset.theme;r.style.setProperty('--zoom',o.zoom||1)}
+function openSettings(){const o=getSet(),th=o.theme||'system',z=o.zoom||1;$('dlgT').textContent='Einstellungen';
+ $('dlgB').innerHTML=`<p style="margin:4px 0 6px"><b>Darstellung</b></p><div class="chips" id="thc">${[['system','System'],['light','Hell'],['dark','Dunkel']].map(([k,t])=>`<button class="chip" data-th="${k}" aria-pressed="${th===k}">${t}</button>`).join('')}</div>
+ <p style="margin:16px 0 6px"><b>Schriftgröße</b></p><div class="chips" id="zc">${[[.9,'Klein'],[1,'Normal'],[1.15,'Groß'],[1.3,'Sehr groß']].map(([k,t])=>`<button class="chip" data-z="${k}" aria-pressed="${Math.abs(z-k)<.01}">${t}</button>`).join('')}</div>`;
+ $('dlgB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const o2=getSet();if(b.dataset.th)o2.theme=b.dataset.th;if(b.dataset.z)o2.zoom=+b.dataset.z;putSet(o2);applySet();openSettingsRefresh()};
+ $('dlg').showModal()}
+function openSettingsRefresh(){const o=getSet();document.querySelectorAll('#thc [data-th]').forEach(b=>b.setAttribute('aria-pressed',(o.theme||'system')===b.dataset.th));document.querySelectorAll('#zc [data-z]').forEach(b=>b.setAttribute('aria-pressed',Math.abs((o.zoom||1)-b.dataset.z)<.01))}
+$('dlg').addEventListener('close',()=>{$('dlgB').onclick=null});
+
+applySet();renderAll();
+}
+</script>
+</body>
+</html>
