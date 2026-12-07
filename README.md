@@ -71,7 +71,8 @@ Alle übrigen Kriterien (PS1–PS4, PM1, PM3, PM5, PM6, PP1, PP2, PP4, BS3, BS4,
 
 ### Rückmeldung
 
-Rückmeldungen bitte an Carsten Winter: betroffene Variante, beobachtetes und erwartetes Ergebnis. Ein Screenshot oder der kopierte Bericht erleichtert die Nachverfolgung.
+Am einfachsten direkt in der App: oben rechts **„Änderung vorschlagen“** drücken, die betroffene Stelle antippen, den Wunsch eintragen und „Absenden“. Jeder Vorschlag wird ein eigenes [Issue](https://github.com/carstenwinter77/seqora/issues) mit der markierten Stelle; nach der Umsetzung wird es mit Verweis auf die Änderung geschlossen. Ohne Relay (siehe `relay/`) öffnet „Absenden“ GitHub mit dem fertigen Text, dort nur noch „Create“ drücken.
+Alternativ an Carsten Winter: betroffene Variante, beobachtetes und erwartetes Ergebnis. Ein Screenshot oder der kopierte Bericht erleichtert die Nachverfolgung.
 Fragen, die uns besonders interessieren:
 - Stimmen die automatisch vorgeschlagenen Kriterien und Stärken?
 - Ist FAF95 (grpmax) die richtige Zahl für BA1/BS1, und welche Standardgrenze für BS1 ist sinnvoll?
