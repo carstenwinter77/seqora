@@ -46,7 +46,7 @@ input,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);
 .seq img{height:128px;width:auto;transition:opacity .2s}
 .seq-res{float:right;width:64px;height:84px;border-radius:12px;margin:-4px -4px 0 8px}
 .seq-res img{height:76px}
-@media(max-width:600px){.top .seq{display:none}}
+
 .top p{color:var(--mute);margin:8px 0 0;max-width:68ch}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;padding:16px max(5vw,16px) 48px;max-width:1320px;margin:auto;align-items:start}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding-bottom:110px}}
@@ -68,7 +68,6 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
 <header class="top">
   <div><h1><img src="icons/favicon.svg" alt="">Seqora <span style="font-weight:400;color:var(--mute);font-size:.6em">ACMG-Klassifizierung</span></h1>
   <p>Variante einfügen, „Daten automatisch laden“ drücken, Fragen antippen, Ergebnis ablesen. Bewertet nach ACMG/AMP 2015 mit ClinGen-Ergänzungen und dem Punktesystem nach Tavtigian. Die App schlägt vor, entscheiden tut die Fachperson.</p></div>
-  <div class="seq" aria-hidden="true"><img id="seqImg" src="mascot/seq-begruesst.png" alt=""></div>
 </header>
 
 <main class="wrap">
@@ -204,7 +203,7 @@ textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
 </style>
 <aside class="side" id="result">
   <section class="card" aria-labelledby="h-res">
-    <div class="seq seq-res" aria-hidden="true"><img src="mascot/seq-zeigt-ergebnis.png" alt=""></div>
+    <div class="seq seq-res" aria-hidden="true"><img id="seqImg" src="mascot/seq-begruesst.png" alt=""></div>
     <h2 id="h-res" style="font-size:15px;color:var(--mute);font-weight:500">Ergebnis</h2>
     <div class="score" id="score">0</div>
     <div class="cls" id="cls">VUS</div>
@@ -492,7 +491,7 @@ function seq(n){$('seqImg').src=`mascot/seq-${n}.png`}
 async function load(){
   if(busy)return;const q=$('q').value.trim();$('status').innerHTML='';if(!q){st('Bitte zuerst eine Variante einfügen.','err');return}
   busy=true;$('load').disabled=true;$('load').textContent='Lädt …';seq('denkt');
-  try{await loadInner(q)}finally{busy=false;$('load').disabled=false;$('load').textContent='Daten automatisch laden';seq($('q').value.trim()?'prueft':'begruesst')}
+  try{await loadInner(q)}finally{busy=false;$('load').disabled=false;$('load').textContent='Daten automatisch laden';seq($('q').value.trim()?'zeigt-ergebnis':'begruesst')}
 }
 async function loadInner(q){
   lastData={q};const inp=vepInput(q);
