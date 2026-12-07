@@ -20,7 +20,7 @@ pathogen, wahrscheinlich pathogen, VUS, wahrscheinlich benigne, benigne.
    - **Ensembl VEP** (GRCh38, MANE-Select-Transkript): Gen, HGVS c./p., Art der Variante, REVEL, SpliceAI, AlphaMissense, ClinVar-Einstufung (nur zur Information).
    - **gnomAD v4** (Exome + Genome zusammen): höchste Gruppenfrequenz (grpmax), Filter-Allelfrequenz **FAF95**, Allelzahlen, Homozygote. Oder: Variante fehlt in gnomAD.
 3. **Fragen beantworten** – die Kriterien sind als Fragen in normalem Deutsch formuliert. Was sich aus den Daten ergibt, ist vorausgefüllt und markiert („Aus den Daten“). Jede Antwort lässt sich ändern.
-4. **Ergebnis ablesen** – Punkte nach Tavtigian 2020 und zum Vergleich die Kombinationsregeln nach Richards 2015. Der Bericht lässt sich kopieren.
+4. **Ergebnis ablesen** – rechts stehen immer Punkte (Tavtigian 2020), der Vergleich mit den Kombinationsregeln (Richards 2015) und darunter der Bericht zum Kopieren.
 
 ### Was automatisch vorgeschlagen wird
 
