@@ -746,6 +746,7 @@ applySet();
 // REGEL: Jede Änderung an der App bekommt hier oben einen neuen Eintrag (neueste zuerst)
 // und denselben Eintrag in CHANGELOG.md. Auch umgesetzte Vorschläge aus „Änderung vorschlagen“.
 const CHANGELOG=[
+ {v:'0.9.0',d:'08.12.2026',items:['„Fragen an die Fachperson“ oben rechts: offene fachliche Entscheidungen (PM2-Abdeckung, Widerspruch nach Tabelle 5, BA1-Kennzahl, Krankheitsprofile, PVS1) direkt in der App beantworten. Die Antworten werden öffentlich als GitHub-Issue gespeichert, Entwürfe bleiben bis zum Absenden im Browser.']},
  {v:'0.8.0',d:'08.12.2026',items:['Neue Oberfläche als Kurationsarbeitsplatz: oben die Variante mit bestätigter Identität (Gen, c./p., Transkript, GRCh38-Position) sowie Erkrankung, Erbgang und Regelprofil („Profil anzeigen“).','Drei Ansichten: Übersicht (Quellenkarten für Ensembl VEP, gnomAD und ClinVar mit Status, Release, Abrufzeit und „Erneut abrufen“), ACMG-Evidenz (Tabelle statt Fragenliste) und Bericht (Vorschau des Kurationsentwurfs mit Notiz und Verlauf).','Evidenztabelle nach Bereichen mit Filter Alle / Zu prüfen / Angerechnet / Konflikte. Eine Zeile öffnet Beleg, Vorschlag, Entscheidung (Erfüllt mit Stärke, Nicht erfüllt, Nicht anwendbar, Offen) und Begründung. Abweichung vom Vorschlag braucht eine Begründung.','Ergebnisleiste rechts immer sichtbar: rechnerischer Vorschlag oder „Bewertung ausstehend“ mit Gründen, Kurationsstatus „Entwurf“, offene Prüfpunkte mit „Nächsten offenen Punkt öffnen“ und die tatsächlich gewerteten Kriterien.','Fällt eine Quelle aus, steht bei den betroffenen Kriterien „Offen, Daten fehlen“ statt einer negativen Aussage. Ändert sich Erkrankung oder Erbgang, werden bisherige Entscheidungen zum erneuten Prüfen markiert.','Schmales Fenster und Handy: kompakter Status oben, Evidenzzeilen als Karten. Tastatur: Tabs mit Pfeiltasten, Fokus bleibt nach jeder Entscheidung.']},
  {v:'0.7.1',d:'08.12.2026',items:['Bericht nennt auch bewusst nicht gewertete Kriterien (nicht erfüllt, nicht anwendbar) mit Begründung. Sperrhinweis nennt „Variante auflösen“.']},
  {v:'0.7.0',d:'08.12.2026',items:['Prüfbericht, Teil 2: gnomAD-Qualitätsfilter (z. B. AS_VQSR, LCR) werden angezeigt und verhindern einen automatischen BA1-Vorschlag; widersprüchliche FAF95/Gruppenfrequenz wird gemeldet.', 'Wer ein Kriterium stärker als den Standard wählt, muss eine Begründung angeben; sonst bleibt die Einstufung ausstehend. Zu jeder manuellen Antwort gibt es ein Feld für Begründung/Quelle.', 'Tastatur: Der Fokus bleibt nach einer Antwort auf der gewählten Schaltfläche. Der Verlauf aktualisiert sich, wenn in einem anderen Tab gespeichert wird.', 'Hinweis unter dem Eingabefeld, welche Daten beim Laden übertragen und was gespeichert wird.']},
@@ -776,5 +777,6 @@ zeigeFall();update();renderHist();
 }
 </script>
 <script src="vorschlag.js" defer></script>
+<script src="fragen.js" defer></script>
 </body>
 </html>

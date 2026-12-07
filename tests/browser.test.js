@@ -181,3 +181,22 @@ test('P2-03/P1-08: Fokus bleibt nach Auswahl; Begründungsfeld behält den Fokus
   assert.doesNotMatch(await page.textContent('#railBox'), /PS3 sehr stark/);
   await ctx.close();
 });
+
+test('Fachfragen: Antworten gehen ohne Falldaten an den Relay, Zugangswort wird nicht gespeichert', opts, async () => {
+  const sent = [];
+  const { page, ctx, fehler } = await seite({ relay: sent });
+  await page.fill('#q', '17-43106487-A-C');
+  await page.click('#ff-open');
+  assert.equal(await page.locator('.ff-q').count(), 5);
+  await page.fill('#ff-a-pm2-abdeckung', 'Testantwort: 20-fach');
+  await page.fill('#ff-pw', 'zugang123');
+  await page.click('#ff-send');
+  await page.waitForFunction(() => /gespeichert/.test(document.getElementById('ff-msg').textContent));
+  const j = JSON.parse(sent[0]);
+  assert.match(j.body, /seqora-vorschlag/); assert.match(j.body, /20-fach/);
+  assert.doesNotMatch(j.title + j.body, /43106487|zugang123/);
+  assert.doesNotMatch(await page.evaluate(() => JSON.stringify(localStorage)), /zugang123/);
+  assert.match(await page.textContent('#ff-open'), /4/);
+  assert.deepEqual(fehler, []);
+  await ctx.close();
+});
