@@ -15,7 +15,7 @@
 (function (root) {
 'use strict';
 
-const ENGINE_VERSION = '1.1.0';
+const ENGINE_VERSION = '1.1.1';
 const REGELWERK = {
   id: 'allgemein',
   version: '2026-12-08',
@@ -504,7 +504,7 @@ function bewerten(f) {
   const r15 = regeln2015(e);
   const sperren = [];
   if (!f.input) sperren.push('Noch keine Variante eingegeben.');
-  else if (f.modus !== 'beispiel' && f.status !== 'bestaetigt') sperren.push('Variante noch nicht über „Daten automatisch laden“ bestätigt (Allel, Transkript).');
+  else if (f.modus !== 'beispiel' && f.status !== 'bestaetigt') sperren.push('Variante noch nicht über „Variante auflösen“ bestätigt (Allel, Transkript).');
   if (f.input && !f.kontext.inh) sperren.push('Erbgang angeben (auch „unbekannt“ ist möglich).');
   for (const [id, m] of Object.entries(f.entscheidungen)) {
     const c = C(id); if (!c || !m || !m.lvl || m.lvl === 'off' || m.lvl === 'SA') continue;
@@ -557,6 +557,10 @@ function bericht(f, b, meta) {
     L.push(`  ${p.id} ${LV[p.lvl]} (${p.pkt === null ? 'allein' : (p.pkt > 0 ? '+' : '') + p.pkt}) – ${art}${a && !(m && m.lvl !== undefined) ? ': ' + a.why : ''}${m && m.why ? ' – Begründung: ' + m.why : ''}`);
   }
   if (!b.punkte.posten.length) L.push('  keine');
+  // Bewusst nicht gewertete Kriterien mit Begründung (Nicht erfüllt / Nicht anwendbar / Offen)
+  const ST = { nein: 'nicht erfüllt', na: 'nicht anwendbar', offen: 'offen' };
+  const aus = Object.entries(f.entscheidungen).filter(([id, m]) => m && m.lvl === 'off' && C(id));
+  if (aus.length) { L.push('', 'Nicht gewertet (Entscheidung der Fachperson):'); for (const [id, m] of aus) L.push(`  ${id}: ${ST[m.status] || 'nicht erfüllt'}${vor[id] ? ' (Vorschlag aus den Daten war ' + LV[vor[id].lvl] + ')' : ''}${m.why ? ' – Begründung: ' + m.why : ''}`); }
   for (const k of b.punkte.korrekturen) L.push(`  Korrektur: ${k.text} (${k.pkt})`);
   if (b.beobachtungen.length) { L.push('', 'Beobachtungen (nicht gewertet):'); for (const o of b.beobachtungen) L.push(`  ${o.id}: ${o.text}`); }
   if (b.konflikte.length) { L.push('', 'Konflikte:'); for (const k of b.konflikte) L.push(`  ${k.kriterien.join(' + ')}: ${k.geloest ? 'begründet – ' + k.begruendung : 'offen'}`); }

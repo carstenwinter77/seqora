@@ -4,6 +4,9 @@ Neueste Version zuerst. **Regel:** Jede Änderung an der App wird hier und im Ar
 
 Versionsnummern: kleine Korrekturen erhöhen die letzte Stelle (0.5.0 → 0.5.1), neue Funktionen die mittlere (0.5.1 → 0.6.0).
 
+## 0.7.1 · 08.12.2026
+- Bericht nennt auch bewusst nicht gewertete Kriterien (nicht erfüllt, nicht anwendbar) mit Begründung. Sperrhinweis nennt „Variante auflösen“.
+
 ## 0.7.0 · 08.12.2026
 - Prüfbericht, Teil 2: gnomAD-Qualitätsfilter (z. B. AS_VQSR, LCR) werden angezeigt und verhindern einen automatischen BA1-Vorschlag; widersprüchliche FAF95/Gruppenfrequenz wird gemeldet.
 - Wer ein Kriterium stärker als den Standard wählt, muss eine Begründung angeben; sonst bleibt die Einstufung ausstehend. Zu jeder manuellen Antwort gibt es ein Feld für Begründung/Quelle.
