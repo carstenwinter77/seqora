@@ -291,7 +291,7 @@ function parseHgvs(q){
 function onQuery(){
   const q=$('q').value.trim();const v=parseVcf(q);let msg='';
   if(!q)msg='';
-  else if(v)msg=`Erkannt: Position <b>chr${esc(v.chr)}:${v.pos} ${esc(v.ref)}>${esc(v.alt)}</b> (GRCh38). Art der Variante bitte antippen oder Daten laden.`;
+  else if(v)msg=`Erkannt: Position <b>chr${esc(v.chr)}:${v.pos} ${esc(v.ref)}>${esc(v.alt)}</b> (GRCh38).${state.csq?'':' Art der Variante bitte antippen oder Daten laden.'}`;
   else{const h=parseHgvs(q);
     if(h.gene&&!$('d-gene').value)$('d-gene').value=h.gene;
     if(h.c)$('d-hgvs').value=h.c;if(h.p)$('d-prot').value=h.p;
