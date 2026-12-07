@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seqora – ACMG-Variantenklassifizierung</title>
 <meta name="claude:search" content="Werkzeug zur Klassifizierung genetischer Sequenzvarianten nach den ACMG/AMP-Leitlinien mit ClinGen-Ergänzungen. Man fügt eine Variante in beliebiger Schreibweise ein, tippt Antworten auf einfache Ja/Nein-Fragen an und erhält eine Klasse nach dem Bayes-Punktesystem und nach den Kombinationsregeln von 2015. Nüchternes, klinisches Layout mit Punkteskala, Antwort-Schaltflächen, Bericht zum Kopieren und Links zu gnomAD, Franklin, VarSome und ClinVar.">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#18263d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -35,7 +39,14 @@ input,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);
 
 <style>
 .top{padding:28px max(5vw,16px) 4px;max-width:1320px;margin:auto}
-.top h1{font-size:clamp(28px,4vw,40px);font-weight:600}
+.top{display:flex;gap:20px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(28px,4vw,40px);font-weight:600;display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
+.top h1 img{width:1.1em;height:1.1em;flex:none}
+.seq{flex:none;width:112px;height:140px;border-radius:18px;background:#f5f3fc;display:grid;place-items:center;overflow:hidden}
+.seq img{height:128px;width:auto;transition:opacity .2s}
+.seq-res{float:right;width:64px;height:84px;border-radius:12px;margin:-4px -4px 0 8px}
+.seq-res img{height:76px}
+@media(max-width:600px){.top .seq{display:none}}
 .top p{color:var(--mute);margin:8px 0 0;max-width:68ch}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;padding:16px max(5vw,16px) 48px;max-width:1320px;margin:auto;align-items:start}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding-bottom:110px}}
@@ -55,8 +66,9 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu
 label.f span{color:var(--ink);font-weight:500;font-size:15px}
 </style>
 <header class="top">
-  <h1>Seqora <span style="font-weight:400;color:var(--mute);font-size:.6em">ACMG-Klassifizierung</span></h1>
-  <p>Variante einfügen, „Daten automatisch laden“ drücken, Fragen antippen, Ergebnis ablesen. Bewertet nach ACMG/AMP 2015 mit ClinGen-Ergänzungen und dem Punktesystem nach Tavtigian. Die App schlägt vor, entscheiden tut die Fachperson.</p>
+  <div><h1><img src="icons/favicon.svg" alt="">Seqora <span style="font-weight:400;color:var(--mute);font-size:.6em">ACMG-Klassifizierung</span></h1>
+  <p>Variante einfügen, „Daten automatisch laden“ drücken, Fragen antippen, Ergebnis ablesen. Bewertet nach ACMG/AMP 2015 mit ClinGen-Ergänzungen und dem Punktesystem nach Tavtigian. Die App schlägt vor, entscheiden tut die Fachperson.</p></div>
+  <div class="seq" aria-hidden="true"><img id="seqImg" src="mascot/seq-begruesst.png" alt=""></div>
 </header>
 
 <main class="wrap">
@@ -199,6 +211,7 @@ textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
 </style>
 <aside class="side" id="result">
   <section class="card" aria-labelledby="h-res">
+    <div class="seq seq-res" aria-hidden="true"><img src="mascot/seq-zeigt-ergebnis.png" alt=""></div>
     <h2 id="h-res" style="font-size:15px;color:var(--mute);font-weight:500">Ergebnis</h2>
     <div class="score" id="score">0</div>
     <div class="cls" id="cls">VUS</div>
@@ -471,10 +484,11 @@ async function gnomad(vars){
   throw new Error(m||('HTTP '+r.status));
 }
 let busy=false;
+function seq(n){$('seqImg').src=`mascot/seq-${n}.png`}
 async function load(){
   if(busy)return;const q=$('q').value.trim();$('status').innerHTML='';if(!q){st('Bitte zuerst eine Variante einfügen.','err');return}
-  busy=true;$('load').disabled=true;$('load').textContent='Lädt …';
-  try{await loadInner(q)}finally{busy=false;$('load').disabled=false;$('load').textContent='Daten automatisch laden'}
+  busy=true;$('load').disabled=true;$('load').textContent='Lädt …';seq('denkt');
+  try{await loadInner(q)}finally{busy=false;$('load').disabled=false;$('load').textContent='Daten automatisch laden';seq($('q').value.trim()?'prueft':'begruesst')}
 }
 async function loadInner(q){
   lastData={q};const inp=vepInput(q);
@@ -563,7 +577,7 @@ $('crits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   renderCrits();renderResult()});
 $('toggleAll').addEventListener('click',()=>{showAll=!showAll;renderCrits()});
 $('mbar').addEventListener('click',()=>$('result').scrollIntoView({behavior:'smooth'}));
-$('reset').addEventListener('click',()=>{FIELDS.filter(i=>!['bs1','ba1'].includes(i)).forEach(i=>$(i).value='');man={};lastData={};setAbsent(false);setCsq('');setInh('AD');$('status').innerHTML='';$('detected').innerHTML='';update()});
+$('reset').addEventListener('click',()=>{seq('begruesst');FIELDS.filter(i=>!['bs1','ba1'].includes(i)).forEach(i=>$(i).value='');man={};lastData={};setAbsent(false);setCsq('');setInh('AD');$('status').innerHTML='';$('detected').innerHTML='';update()});
 $('demo').addEventListener('click',()=>{$('reset').click();$('q').value='BRCA1:c.181T>G p.Cys61Gly';onQuery();$('d-revel').value=0.95;$('d-sai').value=0.02;setAbsent(true);man={PS3:'S',PM1:'M'};update();st('Beispiel mit ausgedachten Werten – kein echter Befund.')});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('report').value);$('copied').textContent='Kopiert.'}catch{$('report').select();$('copied').textContent='Markiert – bitte manuell kopieren.'}});
 $('save').addEventListener('click',()=>{const h=getHist();h.unshift({q:$('q').value.trim()||'(ohne Bezeichnung)',cls:$('cls').textContent,date:new Date().toLocaleString('de-DE'),s:snapshot()});setHist(h.slice(0,100));renderHist();$('copied').textContent='Gespeichert.'});

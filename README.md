@@ -1,3 +1,5 @@
+<img src="mascot/seq-begruesst.png" alt="Seq, das Maskottchen von Seqora" width="120" align="right">
+
 # Seqora – ACMG-Klassifizierung genetischer Varianten
 
 **Zum Ausprobieren einfach diesen Link öffnen:** https://carstenwinter77.github.io/seqora/
@@ -111,6 +113,8 @@ Mehr Hintergrund in [PROJEKTWISSEN.md](PROJEKTWISSEN.md).
 - ClinGen SVI – https://clinicalgenome.org/working-groups/sequence-variant-interpretation/
 
 ## Technik
+
+Maskottchen „Seq“, App-Icons und Farben stammen aus dem Seqora-Web-App-Set (`mascot/`, `icons/`).
 
 Eine einzige Datei: `index.html` (HTML, CSS, JavaScript, keine Abhängigkeiten außer einer Webschrift).
 Lokal nutzen: Datei herunterladen und im Browser öffnen. Veröffentlicht über GitHub Pages.
