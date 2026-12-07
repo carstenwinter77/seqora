@@ -33,231 +33,273 @@ input,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);
 .chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hint{font-size:14px;color:var(--mute)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{padding:28px max(4vw,16px) 4px;margin:auto}
-.top{display:flex;gap:20px;align-items:center;justify-content:space-between}
-.top h1{font-size:clamp(28px,4vw,40px);font-weight:600;display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
-.top h1 img{width:1.1em;height:1.1em;flex:none}
-.seq{flex:none;width:112px;height:140px;border-radius:18px;background:#f5f3fc;display:grid;place-items:center;overflow:hidden}
-.seq img{height:128px;width:auto;transition:opacity .2s}
-.seq-res{float:right;width:64px;height:84px;border-radius:12px;margin:-4px -4px 0 8px}
-.seq-res img{height:76px}
-
-.top p{color:var(--mute);margin:8px 0 0;max-width:68ch}
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,32vw,420px);gap:clamp(16px,2vw,28px);padding:16px max(4vw,16px) 48px;max-width:1360px;margin:auto;align-items:start}
-.top{max-width:1360px}
-.main{display:flex;flex-direction:column;gap:20px}
-.colA,.colB,.colC{display:contents}
-/* Großer Monitor: Eingaben | Fragen | Ergebnis + Bericht nebeneinander */
-@media(min-width:1500px){
-  .wrap,.top{max-width:1880px}
-  .wrap{grid-template-columns:minmax(0,1fr) clamp(400px,24vw,480px)}
-  .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start}
-  .colA{display:flex;flex-direction:column;gap:20px;grid-column:1;grid-row:1}
-  .colC{display:flex;flex-direction:column;gap:20px;grid-column:1;grid-row:2}
-  .colB{display:block;grid-column:2;grid-row:1/span 2}
-}
-@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding-bottom:110px}}
-.card{border:1px solid var(--line);border-radius:14px;padding:18px}
-.side .card+.card{margin-top:20px}
-.step{display:flex;gap:10px;align-items:baseline}
-.step i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;flex:none}
-.big{font:500 18px "IBM Plex Mono",monospace;min-height:56px;padding:12px 14px}
-.lab{font-size:14px;font-weight:500;margin:16px 0 8px}
-.detected{margin-top:10px;font-size:15px}
-.detected b{font-weight:600}
-.status{font-size:14px;color:var(--mute);margin-top:8px}
+/* Kurationsarbeitsplatz (ab 0.7.0)
+   VOICE: klinisch, ruhig, sachlich – ein Kurationsbogen für Fachpersonen.
+   IDEA: Laborarbeitsplatz: Identität oben verankert, Evidenz als Matrix, Ergebnis rechts immer sichtbar.
+   COLOUR and TYPE: weiß/Tinte, Petrol als Akzent, Rot pathogen, Blau benigne, Ocker VUS; IBM Plex Sans + Mono.
+   LAYOUT: Desktop Arbeitsfläche | Ergebnisleiste; schmal: kompakter Status oben, Leiste im Lesefluss, Zeilen als Karten. */
+:root{--warn:light-dark(#9a5b00,#f0b35a);--ok:light-dark(#1d6b3a,#6fd39a)}
+html{scroll-padding-top:24px}
+.top{max-width:1440px;margin:auto;padding:18px max(3vw,16px) 0;display:flex;align-items:center;gap:14px}
+.top h1{font-size:22px;font-weight:600;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
+.top h1 img{width:28px;height:28px}
+.top .sub{color:var(--mute);font-size:15px}
+.gear{margin-left:auto}
+.case{max-width:1440px;margin:12px auto 0;padding:0 max(3vw,16px)}
+.casein{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px 20px}
+.qrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.qrow .big{flex:1 1 340px;width:auto;font:500 17px "IBM Plex Mono",monospace;min-height:52px}
+.qrow .btn{flex:none}
+.qmeta{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin-top:6px}
+.qmeta details{margin:0}.qmeta summary{min-height:32px;font-size:14px}
+.detected{margin-top:6px;font-size:15px}.detected b{font-weight:600}
+.status{font-size:14px;color:var(--mute);margin-top:6px;line-height:1.6}
 .status div::before{content:"• "}.status .ok{color:var(--ink)}.status .err{color:var(--pat)}
-details{margin-top:14px}summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:15px;color:var(--mute)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:8px}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
-label.f span{color:var(--ink);font-weight:500;font-size:15px}
-</style>
-<header class="top">
-  <div><h1><img src="icons/favicon.svg" alt="">Seqora <span style="font-weight:400;color:var(--mute);font-size:.6em">ACMG-Klassifizierung</span></h1>
-  <p>Variante eingeben, Daten laden, Kriterien prüfen und das Ergebnis ablesen. Grundlage sind die ACMG/AMP-Leitlinien von 2015 mit den ClinGen-Ergänzungen und dem Punktesystem nach Tavtigian. Die App liefert einen Vorschlag; die abschließende Bewertung erfolgt durch die Fachperson.</p></div>
-  <button type="button" class="gear" id="gear" aria-label="Einstellungen" title="Einstellungen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-</header>
-
-<aside class="news" id="news" hidden aria-label="Was ist neu"></aside>
-<main class="wrap">
-<div class="main">
-<div class="colA">
-  <section class="card" aria-labelledby="h1s">
-    <h2 class="step" id="h1s" data-help-slot="v" data-help-label="Variante"><i>1</i>Variante</h2>
-    <input id="q" class="big" style="margin-top:14px" placeholder="z. B. BRCA1:c.181T>G  oder  17-43106487-A-C  oder  rs28897672" autocomplete="off" spellcheck="false" aria-label="Variante">
-    <div class="hint" style="margin-top:6px">Gängige Schreibweisen: Gen:c. (BRCA1:c.181T>G), Transkript:c. (NM_007294.4:c.181T>G), GRCh38-Position (17-43106487-A-C oder chr17:43106487 A>C), rsID. Die Art der Variante wird erkannt.</div>
-    <div class="detected" id="detected" aria-live="polite" data-private></div>
-    <div class="lab">Erbgang <span class="hint" style="font-weight:400">(Pflichtangabe, auch „unbekannt“ möglich)</span></div>
-    <div class="chips" id="inhChips" role="group" aria-label="Erbgang"></div>
-    <label class="f" style="margin-top:12px"><span>Erkrankung (optional, bleibt im Browser)</span><input id="d-dis" placeholder="z. B. erblicher Brust- und Eierstockkrebs" autocomplete="off"></label>
-    <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
-      <button class="btn" id="load">Daten automatisch laden</button>
-      <button class="btn ghost" id="demo">Beispiel ansehen</button>
-      <button class="btn ghost" id="reset">Neue Variante</button>
-    </div>
-    <div class="status" id="status" aria-live="polite" data-private></div>
-    <details>
-      <summary>Testvarianten zum Ausprobieren</summary>
-      <div class="chips" id="tests" style="margin-top:8px"></div>
-      <p class="hint">Öffentlich bekannte Varianten zum Prüfen des Datenabrufs. Kein Befund.</p>
-    </details>
-  </section>
-
-<style>
+.status:empty,.detected:empty{display:none}
+#idHead:not(:empty){border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.idg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 28px}
+.k{font-size:13px;color:var(--mute);margin-bottom:2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v{font-weight:600;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.s{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.nw{white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:6px;font:600 13px "IBM Plex Sans",sans-serif;padding:1px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.b-ok{color:var(--ok)}.b-warn{color:var(--warn)}.b-err{color:var(--pat)}.b-mute{color:var(--mute)}.b-info{color:var(--ben)}
+.cx{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.cxf{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1.3fr);gap:10px 20px;align-items:start;margin-top:6px}
+.cxf .f input{min-height:44px}
+.cxf .lbl2{font-size:13px;color:var(--mute);margin-bottom:4px}
+.cxf .chip{min-height:36px;font-size:14px}
+.prof{font-size:15px;font-weight:500;line-height:1.4}
+#profBox{margin-top:10px;font-size:15px;background:var(--soft);border-radius:10px;padding:10px 14px}#profBox p{margin:4px 0}
+.recheck{margin-top:12px;border-left:4px solid var(--warn);background:var(--soft);padding:10px 14px;border-radius:8px;font-size:15px}
+.work{max-width:1440px;margin:auto;padding:16px max(3vw,16px) 56px;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,26vw,370px);gap:20px;align-items:start}
+.pane{background:var(--bg);border:1px solid var(--line);border-radius:16px;container-type:inline-size}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:6px 10px 0;overflow-x:auto;scrollbar-width:none}
+.tab{flex:none;border:0;background:none;min-height:46px;padding:0 14px;font-weight:500;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;display:flex;align-items:center;gap:8px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .n{font:500 12px "IBM Plex Mono",monospace;background:var(--soft);border-radius:999px;padding:1px 7px}.tab .n:empty{display:none}
+.panel{padding:18px 20px 24px}
+.panel h2{font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px}
+.panel h2+*{margin-top:12px}
+.srcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.src{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.src.err{border-color:color-mix(in srgb,var(--pat) 50%,var(--line))}
+.src h3{font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.src dl{margin:2px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}
+.src dt{color:var(--mute)}.src dd{margin:0;overflow-wrap:anywhere}
+.src .sx{margin:2px 0 0;font-size:14.5px;overflow-wrap:anywhere}
+.src .act{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px;font-size:15px}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;font-weight:500}
+.blk{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+.lab{margin:16px 0 8px}
 .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:12px}
-.num{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)}
-.num b{display:block;font-weight:600}
+.num{border-radius:12px;padding:14px;background:var(--soft)}
+.num b{display:flex;align-items:center;gap:8px;font-weight:600}
 .num small{display:block;color:var(--mute);font-size:13px;margin:2px 0 8px}
 .num input{font:500 18px "IBM Plex Mono",monospace}
 .num .chip{min-height:34px;font-size:14px;margin-top:8px}
 .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .links a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-size:14px}
-</style>
-  <section class="card" aria-labelledby="h2s">
-    <h2 class="step" id="h2s" data-help-slot="w" data-help-label="Art der Variante und Werte"><i>2</i>Art der Variante und Werte</h2>
-    <div class="lab">Art der Variante</div>
-    <div class="chips" id="csqChips" role="group" aria-label="Art der Variante"></div>
-    <div class="nums">
-      <div class="num"><b data-help-slot="gn" data-help-label="gnomAD-Häufigkeit">gnomAD-Häufigkeit</b><small>höchste Populationsfrequenz, z. B. 0.0002</small>
-        <input id="d-af" inputmode="decimal" placeholder="unbekannt" aria-label="gnomAD-Häufigkeit">
-        <button class="chip" id="absent" aria-pressed="false">fehlt in gnomAD</button></div>
-      <div class="num"><b data-help-slot="rv" data-help-label="REVEL">REVEL</b><small>nur bei Missense, 0 bis 1</small>
-        <input id="d-revel" inputmode="decimal" placeholder="unbekannt" aria-label="REVEL"></div>
-      <div class="num"><b data-help-slot="sa" data-help-label="SpliceAI">SpliceAI</b><small>höchster Δ-Wert, 0 bis 1</small>
-        <input id="d-sai" inputmode="decimal" placeholder="unbekannt" aria-label="SpliceAI"></div>
-    </div>
-    <div class="links" id="links" data-private></div>
-    <details>
-      <summary>Weitere Angaben und Grenzwerte</summary>
-      <div class="grid">
-        <label class="f"><span>Gen</span><input id="d-gene" class="mono"></label>
-        <label class="f"><span>HGVS c.</span><input id="d-hgvs" class="mono"></label>
-        <label class="f"><span>Protein p.</span><input id="d-prot" class="mono"></label>
-        <label class="f"><span>gnomAD FAF95 (grpmax)</span><input id="d-faf" inputmode="decimal" placeholder="aus gnomAD"></label>
-        <label class="f"><span>Homozygote in gnomAD</span><input id="d-hom" inputmode="numeric"></label>
-        <label class="f"><span>AlphaMissense</span><input id="d-am" inputmode="decimal"></label>
-        <label class="f"><span>BS1-Grenzwert für diese Erkrankung</span><input id="bs1" inputmode="decimal" placeholder="leer = kein BS1-Vorschlag"></label>
-        <label class="f"><span>BA1 ab Häufigkeit</span><input id="ba1" inputmode="decimal" value="0.05"></label>
-        <label class="f" style="grid-column:1/-1"><span>ClinVar für dieses Allel (nur Information)</span><input id="d-clinvar" readonly></label>
-        <p class="hint" style="grid-column:1/-1;margin:0">Grenzwerte gelten nur für den aktuellen Fall und werden bei „Neue Variante“ zurückgesetzt. BS1 hängt von Erkrankung, Prävalenz und Penetranz ab und wird erst mit eigenem Grenzwert vorgeschlagen.</p>
-      </div>
-    </details>
-  </section>
-
-<style>
-.topic{margin-top:20px}
-.topic h3{font-size:16px;font-weight:600;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.q{padding:14px 0;border-bottom:1px solid var(--line)}
-.q:last-child{border-bottom:0}
-.qt{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
-.qt p{margin:0;font-size:16px}
-.code{font:500 13px "IBM Plex Mono",monospace;color:var(--mute);white-space:nowrap}
-.q.on .code{color:var(--c);font-weight:600}
-.ans{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.ans .chip[aria-pressed=true].y{background:var(--c);border-color:var(--c);color:var(--bg)}
-.why{font-size:13px;color:var(--mute);margin-top:8px}
-.why b{color:var(--ink);font-weight:500}
-.P{--c:var(--pat)}.B{--c:var(--ben)}
-.qhide{display:none}
-</style>
-</div>
-<div class="colB">
-  <section class="card" aria-labelledby="h3s">
-    <h2 class="step" id="h3s" data-help-slot="f" data-help-label="Fragen"><i>3</i>Fragen</h2>
-    <p class="hint" style="margin:8px 0 0">Kriterien, die sich aus den Daten ergeben, sind vorausgewählt und mit „Aus den Daten“ gekennzeichnet. Jede Antwort lässt sich ändern. Rot steht für pathogene, Blau für benigne Evidenz.</p>
-    <div id="crits" data-private></div>
-    <button class="chip" id="toggleAll" style="margin-top:14px" aria-pressed="false">Auch nicht passende Fragen zeigen</button>
-  </section>
-
-<style>
-textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+label.f span{color:var(--ink);font-weight:500;font-size:15px}
+details{margin-top:14px}summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:15px;color:var(--mute)}
+.srcl{padding-left:18px;margin:8px 0 0}.srcl li{margin:6px 0;font-size:15px}
+.ebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.sec{margin-top:22px}
+.sec h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sec h3 .cnt{font-weight:400;color:var(--mute);font-size:14px}
+.cols,.rh{display:grid;grid-template-columns:4.6em minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.1fr) 7.6em 16px;gap:12px;align-items:center}
+.cols{font-size:13px;color:var(--mute);padding:10px 8px 4px}
+.row{border-bottom:1px solid var(--line);scroll-margin-top:90px}.row:last-child{border-bottom:0}
+.rh{width:100%;border:0;background:none;text-align:left;padding:10px 8px;cursor:pointer;border-radius:8px;font-size:15px;color:var(--ink)}
+.rh:hover{background:var(--soft)}
+.rh .code{font:600 14px "IBM Plex Mono",monospace;white-space:nowrap}
+.P .code{color:var(--pat)}.B .code{color:var(--ben)}.P{--c:var(--pat)}.B{--c:var(--ben)}
+.rh .lbl b{font-weight:500;display:block}
+.rh .lbl small{color:var(--mute);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.rh .sug{font-size:14px;color:var(--mute)}
+.rh .str{font:500 13px "IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.rh .car{transition:transform .15s;color:var(--mute)}
+.row.open .rh .car{transform:rotate(90deg)}
+.row.open .rh{background:var(--soft);border-radius:8px 8px 0 0}
+.stt{display:inline-flex;align-items:baseline;gap:6px;font-size:14px;font-weight:500}.stt i{font-style:normal;width:1.1em;text-align:center}
+.s-sug,.s-todo,.s-data,.s-re{color:var(--warn)}.s-yes{color:var(--ink)}.s-no,.s-na,.s-none{color:var(--mute)}.s-reason{color:var(--pat)}
+.rd{background:var(--soft);padding:2px 16px 18px;border-radius:0 0 8px 8px;margin-bottom:8px}
+.rd .q{font-size:16px;margin:8px 0}
+.rd h4{font-size:13px;font-weight:600;color:var(--mute);margin:16px 0 6px}
+.ev{margin:0;padding-left:18px;font-size:15px}.ev li{margin:3px 0;overflow-wrap:anywhere}
+.sugbox{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+.dec{display:flex;flex-wrap:wrap;gap:8px}
+.dec .chip{min-height:38px;font-size:14px}
+.dec .chip.yes[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--bg)}
+.rd textarea{min-height:76px;font:16px/1.5 "IBM Plex Sans",sans-serif;resize:vertical}
+.rd .flag{font-size:14px;margin:6px 0 0}
+.empty{padding:16px 8px;color:var(--mute)}
+.conf{border:1px solid color-mix(in srgb,var(--pat) 45%,var(--line));border-radius:10px;padding:10px 14px;margin-top:14px;font-size:15px}
+.kf{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}.kf p{margin:0 0 6px}
+#report{min-height:420px;font:13.5px/1.6 "IBM Plex Mono",monospace;resize:vertical;background:var(--soft);margin-top:12px}
+.block{border-left:4px solid var(--pat);background:var(--soft);padding:10px 14px;border-radius:8px;margin-top:12px;font-size:15px}.block.stale{border-color:var(--warn)}
 .hist{list-style:none;padding:0;margin:10px 0 0}
-.hist li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:8px 0;font-size:14px;flex-wrap:wrap}
+.hist li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:10px 0;font-size:14px;flex-wrap:wrap}
 .hist button{border:0;background:none;color:var(--ben);cursor:pointer;text-decoration:underline;font-size:14px;min-height:32px}
-.src{padding-left:18px;margin:10px 0 0}.src li{margin:6px 0;font-size:15px}
-</style>
-</div>
-<div class="colC">
-  <section class="card" aria-labelledby="h-hist">
-    <h2 id="h-hist" class="hh" style="font-size:17px" data-help-slot="h" data-help-label="Verlauf">Gespeichert in diesem Browser</h2>
-    <ul class="hist" id="hist" data-private></ul>
-  </section>
-
-  <section class="card" aria-labelledby="h-src">
-    <h2 id="h-src" class="hh" style="font-size:17px" data-help-slot="s" data-help-label="Leitlinien">Leitlinien und Schwellenwerte</h2>
-    <ul class="src">
-      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4544753/">Richards et al. 2015</a>: ACMG/AMP-Kriterien und Kombinationsregeln.</li>
-      <li><a href="https://pubmed.ncbi.nlm.nih.gov/32720330/">Tavtigian et al. 2020</a>: Punktesystem 8/4/2/1 und Klassengrenzen.</li>
-      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9748256/">Pejaver et al. 2022</a>: REVEL-Schwellen für PP3/BP4.</li>
-      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10357475/">Walker et al. 2023</a>: SpliceAI für PP3, BP4, BP7.</li>
-      <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Abou+Tayoun+2018+PVS1+recommendations">Abou Tayoun et al. 2018</a>: PVS1-Entscheidungsbaum.</li>
-      <li><a href="https://clinicalgenome.org/working-groups/sequence-variant-interpretation/">ClinGen SVI</a>: PM2 unterstützend, BA1, de novo, PP5/BP6 abgeschafft.</li>
-    </ul>
-    <p class="hint">Genspezifische Regeln der ClinGen-Expertengremien gehen vor. An Datenbanken geht nur die Variante, nie Patientendaten.</p>
-  </section>
-</div>
-</div>
-
-<style>
-.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.side #report{min-height:260px;font-size:12.5px;resize:vertical}
-.score{font:600 clamp(52px,9vw,72px)/1 "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums}
-.cls{font-size:22px;font-weight:600;margin-top:4px}
-.scale{position:relative;height:50px;margin:20px 0 4px}
-.bar{position:absolute;left:0;right:0;top:14px;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--ben) 0 14%,color-mix(in srgb,var(--ben) 45%,var(--bg)) 14% 45%,color-mix(in srgb,var(--vus) 55%,var(--bg)) 45% 72%,color-mix(in srgb,var(--pat) 45%,var(--bg)) 72% 91%,var(--pat) 91% 100%)}
-.pin{position:absolute;top:4px;width:4px;height:34px;background:var(--ink);border-radius:2px;transform:translateX(-50%);transition:left .35s}
+.rail{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+#railBox{display:flex;flex-direction:column;gap:14px}
+.rcard{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.rcard h2{font-size:14px;color:var(--mute);font-weight:500;display:flex;align-items:center;gap:8px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:3px 0}.kv b{font-weight:600;text-align:right}
+.cls{font-size:24px;font-weight:600;line-height:1.2;margin-top:6px}
+.pts{font:500 15px "IBM Plex Mono",monospace;color:var(--mute)}
+.pend{font-size:20px;font-weight:600;color:var(--warn);margin-top:6px}
+.sperr{margin:6px 0 0;padding-left:18px;font-size:14.5px}.sperr li{margin:3px 0}
+.scale{position:relative;height:30px;margin:12px 0 2px}
+.bar{position:absolute;left:0;right:0;top:9px;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--ben) 0 14%,color-mix(in srgb,var(--ben) 45%,var(--bg)) 14% 45%,color-mix(in srgb,var(--vus) 55%,var(--bg)) 45% 72%,color-mix(in srgb,var(--pat) 45%,var(--bg)) 72% 91%,var(--pat) 91% 100%)}
+.pin{position:absolute;top:2px;width:4px;height:26px;background:var(--ink);border-radius:2px;transform:translateX(-50%);transition:left .3s}
 .ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
-.used{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-.used span{font:500 13px "IBM Plex Mono",monospace;padding:4px 8px;border-radius:6px;border:1px solid var(--c);color:var(--c);white-space:nowrap}
-.warn{font-size:14px;color:var(--pat);margin-top:10px}
-.ident{font-size:13.5px;color:var(--mute);line-height:1.5;margin-bottom:6px;overflow-wrap:anywhere}.ident b{color:var(--ink);font-weight:600}
-.sperre{font-size:14px;margin-top:8px}.sperre ul{margin:6px 0;padding-left:20px}.sperre li{margin:3px 0}
-.konfl .kf{font-size:14px;margin-top:10px;padding:10px 12px;border-left:3px solid var(--pat);background:var(--soft);border-radius:8px}.konfl .kf label{margin-top:6px}
-.obs{color:var(--ink)}
-input[aria-invalid=true]{border-color:var(--pat);outline-color:var(--pat)}
-.cmp{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:15px}
-.cmp div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.cmp b{font-weight:600;text-align:right}
-.mbar{display:none}
-@media(max-width:900px){.side{position:static;max-height:none;overflow:visible}
-  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;gap:14px;align-items:center;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgb(0 0 0/.08);cursor:pointer;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
-  .mbar .s{font:600 28px "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums}
-  .mbar .c{font-weight:600}.mbar .m{margin-left:auto;font-size:13px;color:var(--mute)}}
+.warn{font-size:14px;color:var(--pat);margin:10px 0 0}
+.used{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.used button{font:500 13px "IBM Plex Mono",monospace;padding:4px 8px;border-radius:6px;border:1px solid var(--c);color:var(--c);background:none;cursor:pointer;min-height:32px}
+.kc{margin:10px 0 0;font-size:14px;color:var(--pat)}
+.todo{list-style:none;margin:8px 0 0;padding:0;font-size:15px}
+.todo li{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line)}
+.todo .mono{min-width:3.4em;font-size:14px}
+.todo button{border:0;background:none;padding:0;color:var(--ben);text-decoration:underline;cursor:pointer;text-align:left;font-size:15px}
+.next{width:100%;margin-top:10px}
+details.cmp{margin-top:10px;font-size:14px}
+.mini{display:none}
+@container (max-width:720px){
+  .cols{display:none}
+  .rh{grid-template-columns:4em minmax(0,1fr) 16px;grid-template-areas:"c l k" "c s k" "c t k" "c g k";gap:2px 10px;align-items:start}
+  .rh .code{grid-area:c;padding-top:2px}.rh .lbl{grid-area:l}.rh .sug{grid-area:g}.rh .cst{grid-area:s}.rh .str{grid-area:t}.rh .car{grid-area:k;align-self:center}
+  .rh .str:empty{display:none}.rh .sug::before{content:"Vorschlag: "}
+}
+@media(max-width:1000px){
+  .work{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static}
+  .mini{display:flex;position:sticky;top:0;z-index:4;gap:8px 14px;align-items:center;flex-wrap:wrap;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;border-radius:16px 16px 0 0}
+  .mini b{font-size:17px}.mini .linkbtn{margin-left:auto}
+  .cxf{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cxf>div:last-child{grid-column:1/-1}
+}
+@media(max-width:600px){
+  .cxf{grid-template-columns:minmax(0,1fr)}
+  .casein,.panel,.rcard{padding-left:14px;padding-right:14px}
+  .qrow .btn{flex:1 1 auto}
+  .top .sub{display:none}
+}
 </style>
-<aside class="side" id="result">
-  <section class="card" aria-labelledby="h-res">
-    <h2 id="h-res" class="hh" style="font-size:15px;color:var(--mute);font-weight:500" data-help-slot="r" data-help-label="Ergebnis">Ergebnis</h2>
-    <div class="ident" id="ident" data-private></div>
-    <div class="score" id="score" data-private>–</div>
-    <div class="cls" id="cls" data-private>Ausstehend</div>
-    <div class="sperre" id="sperre" data-private></div>
-    <div class="scale" aria-hidden="true"><div class="bar"></div><div class="pin" id="pin"></div></div>
-    <div class="ticks" aria-hidden="true"><span>benigne</span><span>VUS</span><span>pathogen</span></div>
-    <div class="used" id="used" data-private></div>
-    <div class="konfl" id="konfl" data-private></div>
-    <div class="warn" id="warn" data-private></div>
-    <div class="cmp">
-      <div><span>Punktesystem</span><b id="c-pts" data-private>–</b></div>
-      <div><span>Regeln 2015</span><b id="c-2015" data-private>–</b></div>
+<header class="top">
+  <h1><img src="icons/favicon.svg" alt="">Seqora</h1><span class="sub">ACMG-Kuration einer Keimbahnvariante</span>
+  <button type="button" class="gear" id="gear" aria-label="Einstellungen" title="Einstellungen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<aside class="news" id="news" hidden aria-label="Was ist neu"></aside>
+
+<section class="case" aria-label="Variante und Kurationskontext"><div class="casein">
+  <div class="qrow">
+    <label class="vh" for="q">Variante</label>
+    <input id="q" class="big" placeholder="z. B. BRCA1:c.181T>G, NM_007294.4:c.181T>G, 17-43106487-A-C oder rs28897672" autocomplete="off" spellcheck="false">
+    <button class="btn" id="load">Variante auflösen</button>
+    <button class="btn ghost" id="reset">Neue Variante</button>
+  </div>
+  <div class="qmeta"><span class="hint">Enter startet den Abruf.</span><button type="button" class="linkbtn" id="demo">Beispiel ansehen</button>
+    <details><summary>Testvarianten</summary><div class="chips" id="tests" style="margin-top:6px"></div><p class="hint">Öffentlich bekannte Varianten zum Prüfen des Datenabrufs. Kein Befund.</p></details>
+    <span data-help-slot="v" data-help-label="Variante"></span></div>
+  <div class="detected" id="detected" aria-live="polite" data-private></div>
+  <div class="status" id="status" aria-live="polite" data-private></div>
+  <div id="idHead" data-private></div>
+  <div class="cx">
+    <div class="k">Kurationskontext <span data-help-slot="ctx" data-help-label="Kurationskontext"></span></div>
+    <div class="cxf">
+      <label class="f"><span class="lbl2">Erkrankung (bleibt im Browser)</span><input id="d-dis" placeholder="z. B. erblicher Brust- und Eierstockkrebs" autocomplete="off" data-private></label>
+      <div><div class="lbl2" id="lab-inh">Erbgang (Pflicht, auch „unbekannt“)</div><div class="chips" id="inhChips" role="group" aria-labelledby="lab-inh"></div></div>
+      <div><div class="lbl2">Regelprofil</div><div class="prof" id="profName"></div><button type="button" class="linkbtn" id="showProf" aria-expanded="false" aria-controls="profBox">Profil anzeigen</button></div>
     </div>
-    <p class="hint" style="margin-top:12px">Pathogen ≥ 10 · wahrscheinlich pathogen 6–9 · VUS 0–5 · wahrscheinlich benigne −1 bis −6 · benigne ≤ −7</p>
-  </section>
-  <section class="card" aria-labelledby="h4s">
-    <h2 class="step" id="h4s" style="font-size:17px" data-help-slot="b" data-help-label="Bericht"><i>4</i>Bericht</h2>
-    <label class="f" style="margin-top:12px"><span>Notiz (optional)</span><input id="note" placeholder="z. B. Literatur – keine Patientendaten" data-private></label>
-    <textarea id="report" readonly style="margin-top:12px" aria-label="Bericht" data-private></textarea>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
-      <button class="btn" id="copy">Bericht kopieren</button>
-      <button class="btn ghost" id="save">Speichern</button>
-      <span class="hint" id="copied" aria-live="polite"></span>
+    <div id="profBox" hidden></div>
+    <div id="recheck" data-private></div>
+  </div>
+</div></section>
+
+<main class="work">
+  <div class="pane">
+    <div class="mini" id="mini" aria-live="polite" data-private></div>
+    <div class="tabs" role="tablist" aria-label="Ansichten">
+      <button type="button" class="tab" role="tab" id="t-ov" aria-controls="p-ov" aria-selected="true">Übersicht</button>
+      <button type="button" class="tab" role="tab" id="t-ev" aria-controls="p-ev" aria-selected="false" tabindex="-1">ACMG-Evidenz <span class="n" id="n-ev"></span></button>
+      <button type="button" class="tab" role="tab" id="t-rp" aria-controls="p-rp" aria-selected="false" tabindex="-1">Bericht</button>
     </div>
-  </section>
-</aside>
+    <section class="panel" role="tabpanel" id="p-ov" aria-labelledby="t-ov">
+      <h2 data-help-slot="src" data-help-label="Quellen">Quellen</h2>
+      <div class="srcs" id="srcCards" data-private></div>
+      <div class="blk">
+        <h2 data-help-slot="w" data-help-label="Daten und Werte">Daten und Werte</h2>
+        <div class="lab">Art der Variante</div>
+        <div class="chips" id="csqChips" role="group" aria-label="Art der Variante"></div>
+        <div class="nums">
+          <div class="num"><b data-help-slot="gn" data-help-label="gnomAD-Häufigkeit">gnomAD-Häufigkeit</b><small>höchste Populationsfrequenz (grpmax)</small>
+            <input id="d-af" inputmode="decimal" placeholder="unbekannt" aria-label="gnomAD-Häufigkeit">
+            <button class="chip" id="absent" aria-pressed="false">fehlt in gnomAD</button></div>
+          <div class="num"><b data-help-slot="rv" data-help-label="REVEL">REVEL</b><small>nur bei Missense, 0 bis 1</small>
+            <input id="d-revel" inputmode="decimal" placeholder="unbekannt" aria-label="REVEL"></div>
+          <div class="num"><b data-help-slot="sa" data-help-label="SpliceAI">SpliceAI</b><small>höchster Δ-Wert, 0 bis 1</small>
+            <input id="d-sai" inputmode="decimal" placeholder="unbekannt" aria-label="SpliceAI"></div>
+        </div>
+        <details>
+          <summary>Weitere Angaben und Grenzwerte</summary>
+          <div class="grid">
+            <label class="f"><span>Gen</span><input id="d-gene" class="mono"></label>
+            <label class="f"><span>HGVS c.</span><input id="d-hgvs" class="mono"></label>
+            <label class="f"><span>Protein p.</span><input id="d-prot" class="mono"></label>
+            <label class="f"><span>gnomAD FAF95 (grpmax)</span><input id="d-faf" inputmode="decimal" placeholder="aus gnomAD"></label>
+            <label class="f"><span>Homozygote in gnomAD</span><input id="d-hom" inputmode="numeric"></label>
+            <label class="f"><span>AlphaMissense</span><input id="d-am" inputmode="decimal"></label>
+            <label class="f"><span>BS1-Grenzwert für diese Erkrankung</span><input id="bs1" inputmode="decimal" placeholder="leer = kein BS1-Vorschlag"></label>
+            <label class="f"><span>BA1 ab Häufigkeit</span><input id="ba1" inputmode="decimal" value="0.05"></label>
+            <label class="f" style="grid-column:1/-1"><span>ClinVar für dieses Allel (nur Information)</span><input id="d-clinvar" readonly></label>
+            <p class="hint" style="grid-column:1/-1;margin:0">Grenzwerte gelten nur für den aktuellen Fall und werden bei „Neue Variante“ zurückgesetzt. BS1 hängt von Erkrankung, Prävalenz und Penetranz ab und wird erst mit eigenem Grenzwert vorgeschlagen.</p>
+          </div>
+        </details>
+        <div class="links" id="links" data-private></div>
+      </div>
+      <details class="blk">
+        <summary data-help-slot="s" data-help-label="Leitlinien">Leitlinien und Schwellenwerte</summary>
+        <ul class="srcl">
+          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4544753/">Richards et al. 2015</a>: ACMG/AMP-Kriterien und Kombinationsregeln.</li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/32720330/">Tavtigian et al. 2020</a>: Punktesystem 8/4/2/1 und Klassengrenzen.</li>
+          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9748256/">Pejaver et al. 2022</a>: REVEL-Schwellen für PP3/BP4.</li>
+          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10357475/">Walker et al. 2023</a>: SpliceAI für PP3, BP4, BP7.</li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Abou+Tayoun+2018+PVS1+recommendations">Abou Tayoun et al. 2018</a>: PVS1-Entscheidungsbaum.</li>
+          <li><a href="https://clinicalgenome.org/working-groups/sequence-variant-interpretation/">ClinGen SVI</a>: PM2 unterstützend, BA1, de novo, PP5/BP6 abgeschafft.</li>
+        </ul>
+        <p class="hint">Genspezifische Regeln der ClinGen-Expertengremien gehen vor. An Datenbanken geht nur die Variante, nie Patientendaten.</p>
+      </details>
+      <button type="button" class="btn" style="margin-top:20px" data-tab="ev">Weiter zur ACMG-Evidenz</button>
+    </section>
+    <section class="panel" role="tabpanel" id="p-ev" aria-labelledby="t-ev" hidden>
+      <div class="ebar"><div class="chips" role="group" aria-label="Filter" id="filters"></div><span data-help-slot="f" data-help-label="ACMG-Evidenz"></span></div>
+      <div id="konfl" data-private></div>
+      <div id="crits" data-private></div>
+    </section>
+    <section class="panel" role="tabpanel" id="p-rp" aria-labelledby="t-rp" hidden>
+      <h2 data-help-slot="b" data-help-label="Bericht">Kurationsentwurf</h2>
+      <div id="repBanner" data-private></div>
+      <label class="f" style="margin-top:12px"><span>Notiz (optional)</span><input id="note" placeholder="z. B. Literatur – keine Patientendaten" data-private></label>
+      <textarea id="report" readonly aria-label="Berichtsvorschau" data-private></textarea>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+        <button class="btn" id="copy">Entwurf kopieren</button>
+        <button class="btn ghost" id="save">Im Browser speichern</button>
+        <span class="hint" id="copied" aria-live="polite"></span>
+      </div>
+      <div class="blk"><h2 class="hh" data-help-slot="h" data-help-label="Verlauf">Gespeichert in diesem Browser</h2><ul class="hist" id="hist" data-private></ul></div>
+    </section>
+  </div>
+  <aside class="rail" id="result" aria-label="Ergebnis"><div id="railBox" data-private></div></aside>
 </main>
 <style>
 /* Auflockerung: mehr Luft, ruhigere Flächen, klarere Hierarchie */
@@ -352,9 +394,9 @@ h2.step .help,.hh .help,.num b .help{margin-left:auto}
 #helpBody p,#helpBody li{margin:8px 0}#helpBody ul,#helpBody ol{padding-left:20px}
 </style>
 <footer class="foot"><button type="button" class="linkbtn" data-log id="verInfo">Version</button> · <a href="https://github.com/carstenwinter77/seqora" target="_blank" rel="noopener">Quelltext auf GitHub</a></footer>
-<button class="mbar" id="mbar" aria-label="Zum Ergebnis"><span class="s" id="m-s" data-private>–</span><span class="c" id="m-c" data-private>Ausstehend</span><span class="m">Details ↑</span></button>
 
 <script src="engine.js"></script>
+<script src="ui.js"></script>
 <script>
 {
 const E=window.SeqoraEngine;
@@ -366,7 +408,7 @@ const {LV,PTS,CSQ,INH,TOPICS,C,fmt}=E;
 // Genau ein Fall ist aktiv. Jede Änderung der Eingabe, „Neue Variante“, Beispiel, Testvariante oder
 // Öffnen aus dem Verlauf erzeugt einen neuen Fall; laufende Abrufe des alten Falls werden abgebrochen
 // und ihre Antworten verworfen.
-let rev=0,fall=E.neuerFall('',rev),laden=null,showAll=false,letzte=null;
+let rev=0,fall=E.neuerFall('',rev),laden=null,letzte=null;
 window.seqoraFall=()=>fall; // für Tests und die Oberfläche
 function neuerFall(input,keepKontext){
   if(laden){laden.ctl.abort();laden=null}
@@ -422,53 +464,19 @@ function onQuery(){
   let msg='';const inp=E.vepInput(q);
   if(!q)msg='';
   else if(inp?.kind==='fehler')msg=`<span style="color:var(--pat)">${esc(inp.fehler)}</span>`;
-  else if(inp?.kind==='region'){const v=inp.v;msg=`Erkannt: Position <b>chr${esc(v.chr)}:${v.pos} ${esc(v.ref)}>${esc(v.alt)}</b> (GRCh38). Zur Bestätigung „Daten automatisch laden“.`}
+  else if(inp?.kind==='region'){const v=inp.v;msg=`Erkannt: Position <b>chr${esc(v.chr)}:${v.pos} ${esc(v.ref)}>${esc(v.alt)}</b> (GRCh38). Zur Bestätigung „Variante auflösen“.`}
   else{const h=E.parseHgvs(q);
     if(h.csqHinweis&&!fall.werte.csq){fall.werte.csq={v:h.csqHinweis,src:'eingabe'};fall.werte.csqHinweis={v:h.csqHinweis,src:'eingabe'};chips()}
-    msg=`Erkannt: ${inp?.kind==='id'?'rsID':'HGVS'}${h.csqHinweis?` – laut Eingabe <b>${esc(E.csqName(h.csqHinweis))}</b> (unbestätigt)`:''}. Zur Bestätigung „Daten automatisch laden“.`}
+    msg=`Erkannt: ${inp?.kind==='id'?'rsID':'HGVS'}${h.csqHinweis?` – laut Eingabe <b>${esc(E.csqName(h.csqHinweis))}</b> (unbestätigt)`:''}. Zur Bestätigung „Variante auflösen“.`}
   if(fall.identitaet)msg='';
   $('detected').innerHTML=msg;update();
 }
 
 // ---------- Darstellung ----------
-function renderCrits(b){
-  const d=E.sicht(fall);let h='',hidden=0;
-  const beo={};for(const o of b.beobachtungen)(beo[o.id]=beo[o.id]||[]).push(o.text);
-  if(beo.Art)h+=`<p class="hint" style="margin-top:12px">${beo.Art.map(esc).join('<br>')}</p>`;
-  let ti=0;for(const[title,qs]of TOPICS){
-    let rows='';
-    for(const[id]of qs){const c=C(id),a=b.vorschlaege[id],m=fall.entscheidungen[id],cur=m?m.lvl:(a?.lvl||'off'),on=cur!=='off';
-      const fits=c.rel(d)||on||!!beo[id];if(!fits)hidden++;
-      const yes=E.staerken(id).map(o=>`<button class="chip y" data-id="${id}" data-l="${o}" aria-pressed="${cur===o}">${o==='SA'?'Ja':'Ja, '+LV[o]}</button>`).join('');
-      let why='';
-      if(a&&!m)why=`<b>Vorschlag aus den Daten:</b> ${esc(a.why)}`;
-      else if(a&&m)why=`<b>Manuell entschieden.</b> Vorschlag aus den Daten wäre: ${esc(LV[a.lvl])} – ${esc(a.why)} · <button class="chip" style="min-height:28px;font-size:13px" data-undo="${id}">Vorschlag wiederherstellen</button>`;
-      else if(m)why=`<b>Manuell entschieden.</b>`;
-      if(beo[id])why+=(why?'<br>':'')+beo[id].map(t=>`<span class="obs">Hinweis (nicht gewertet): ${esc(t)}</span>`).join('<br>');
-      rows+=`<div class="q ${c.side}${on?' on':''}${fits||showAll?'':' qhide'}"><div class="qt"><p>${esc(id==='BA1'?`Häufiger als der BA1-Grenzwert (${fall.grenzen.ba1.v}) in einer Population?`:c.text)}</p><span class="code">${id}</span></div><div class="ans"><button class="chip" data-id="${id}" data-l="off" aria-pressed="${!on&&!!m}">Nein</button>${yes}</div>${why?`<div class="why">${why}</div>`:''}</div>`;
-    }
-    h+=`<div class="topic"><h3 class="hh">${esc(title)}${helpBtn('t'+ti++,title)}</h3>${rows}</div>`;
-  }
-  $('crits').innerHTML=h;
-  $('toggleAll').style.display=hidden?'':'none';
-  $('toggleAll').textContent=showAll?'Weitere Kriterien ausblenden':`${hidden} weitere Kriterien zeigen`;
-}
-const FARBE={P:'var(--pat)',LP:'var(--pat)',VUS:'var(--vus)',LB:'var(--ben)',B:'var(--ben)'};
+// Darstellung: ui.js (Kurationsarbeitsplatz). Hier nur die Verbindung zum aktiven Fall.
 function renderResult(b){
-  const pk=b.punkte,sc=pk.ba1?'BA1':(pk.p>0?'+':'')+pk.p;
-  const aus=b.status!=='berechnet';
-  const zeige=aus?['–','Ausstehend']:[sc,b.klasse.label],col=aus?'var(--mute)':FARBE[b.klasse.id];
-  for(const[i,t]of[['score',zeige[0]],['cls',zeige[1]],['m-s',zeige[0]],['m-c',zeige[1]]]){$(i).textContent=t;$(i).style.color=col}
-  const x=pk.ba1?-10:Math.max(-10,Math.min(12,pk.p));$('pin').style.left=((x+10)/22*100)+'%';$('pin').style.opacity=aus?.25:1;
-  const id=fall.identitaet;
-  $('ident').innerHTML=fall.modus==='beispiel'?'<b>Beispiel mit fiktiven Werten</b> – kein realer Befund':id?`<b>${esc(id.gene||'')} ${esc(id.hgvsc||'')}</b> ${esc(id.hgvsp||'')}<br>${esc(id.transcript)} · ${esc(id.assembly)} · ${esc(id.alleleId)}<br>Erbgang: ${esc((INH.find(x=>x[0]===fall.kontext.inh)||[,'nicht angegeben'])[1])}${fall.kontext.erkrankung?' · '+esc(fall.kontext.erkrankung):''} · Regelwerk: ${esc(E.REGELWERK.id)} ${esc(E.REGELWERK.version)}`:fall.input?'Variante nicht bestätigt':'';
-  $('sperre').innerHTML=aus?`<b>Keine Einstufung, weil:</b><ul>${b.sperren.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>${fall.input?`<span class="hint">Vorläufige Punkte: ${esc(sc)}</span>`:''}`:'';
-  $('used').innerHTML=Object.entries(b.wirksam).map(([id,l])=>{const c=C(id);const suf=l===c.def||l==='SA'?'':'_'+{VS:'VeryStrong',S:'Strong',M:'Moderate',P:'Supporting'}[l];return`<span class="${c.side}">${id}${suf}</span>`}).join('')||'<span class="hint" style="border:0;padding:0">Noch keine Kriterien – Fragen beantworten.</span>';
-  $('konfl').innerHTML=b.konflikte.map(k=>`<div class="kf"><b>${esc(k.kriterien.join(' + '))}</b> – ${esc(k.text)}${k.art==='abhaengig'?`<label class="f"><span>Begründung, warum beide gelten</span><input data-kf="${esc(k.id)}" value="${esc(k.begruendung)}"></label>`:''}${k.geloest?' <span class="hint">begründet</span>':''}</div>`).join('');
-  $('warn').innerHTML=[...b.hinweise,...pk.korrekturen.map(k=>`${k.text}: ${k.pkt} Punkte`)].map(esc).join('<br>');
-  $('c-pts').textContent=aus?`ausstehend (vorläufig ${sc})`:`${b.klasse.label}${pk.ba1?'':` (${sc})`}`;
-  $('c-2015').textContent=b.regeln2015.label;
   $('report').value=E.bericht(fall,b,{appVersion:VERSION});
+  SeqoraUI.render(fall,b);
 }
 function links(){
   const id=fall.identitaet,v=id?id.allele:(E.vepInput(fall.input)?.kind==='region'?E.vepInput(fall.input).v:null),L=[];
@@ -481,7 +489,7 @@ function links(){
   if(g)L.push(['ClinGen',`https://search.clinicalgenome.org/kb/genes?search=${encodeURIComponent(g)}`]);
   $('links').innerHTML=L.length?'<span class="hint" style="align-self:center">Nachschlagen:</span>'+L.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ↗</a>`).join(''):'';
 }
-function update(){const b=E.bewerten(fall);letzte=b;renderCrits(b);renderResult(b);links();chips()}
+function update(){const b=E.bewerten(fall);letzte=b;chips();links();renderResult(b)}
 
 // ---------- Automatischer Abruf: Ensembl VEP + gnomAD v4 ----------
 // Es wird nur die Variante übertragen, nie Patientendaten. Antworten werden nur übernommen,
@@ -509,7 +517,7 @@ async function referenzNormalisieren(a0,signal){
   if(!r.ok||typeof r.json?.seq!=='string')return{ok:false,grund:'Referenzsequenz nicht abrufbar.'};
   return E.normalisiereMitReferenz(a,r.json.seq,start);
 }
-function ladeKnopf(an){$('load').disabled=an;$('load').textContent=an?'Lädt …':'Daten automatisch laden'}
+function ladeKnopf(an){$('load').disabled=an;$('load').textContent=an?'Lädt …':'Variante auflösen'}
 async function load(){
   if(fall.modus==='beispiel'){const q=fall.input;neuerFall(q);zeigeFall();st('Beispiel verlassen: neuer Fall mit echten Daten.')}
   const f=fall;
@@ -626,22 +634,11 @@ $('ba1').addEventListener('input',()=>{const v=E.zahl01($('ba1').value.replace('
 $('bs1').addEventListener('input',()=>{const v=E.zahl01($('bs1').value.replace(',','.'));fall.grenzen.bs1=v===null?{v:null,src:null}:{v,src:'manuell'};update()});
 $('absent').addEventListener('click',()=>{if(fall.src.gnomad.status==='nicht_gefunden')return;if(fall.werte.af?.v===0)delete fall.werte.af;else{fall.werte.af={v:0,src:'manuell'};$('d-af').value='0'}update()});
 $('note').addEventListener('input',()=>{fall.notiz=$('note').value;$('report').value=E.bericht(fall,letzte,{appVersion:VERSION})});
-$('konfl').addEventListener('input',e=>{const i=e.target.closest('[data-kf]');if(!i)return;fall.konfliktNotizen[i.dataset.kf]=i.value;const b=E.bewerten(fall);letzte=b;
-  // Eingabefeld nicht neu zeichnen (Fokus bleibt), nur Ergebnis aktualisieren
-  const keep=i.dataset.kf,pos=i.selectionStart;renderResult(b);const n=$('konfl').querySelector(`[data-kf="${keep}"]`);if(n){n.focus();n.setSelectionRange(pos,pos)}});
-$('crits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.undo){delete fall.entscheidungen[b.dataset.undo]}
-  else if(b.dataset.id){const id=b.dataset.id,l=b.dataset.l,cur=fall.entscheidungen[id];
-    if(cur&&cur.lvl===l)delete fall.entscheidungen[id];else fall.entscheidungen[id]={lvl:l,why:cur?.why||''}}
-  else return;
-  update()});
-$('toggleAll').addEventListener('click',()=>{showAll=!showAll;update()});
-$('mbar').addEventListener('click',()=>$('result').scrollIntoView({behavior:'smooth'}));
 $('reset').addEventListener('click',()=>{neuerFall('');$('detected').innerHTML='';zeigeFall();update()});
 $('demo').addEventListener('click',()=>{const f=neuerFall('BRCA1:c.181T>G p.Cys61Gly');f.modus='beispiel';f.kontext.inh='AD';
   Object.assign(f.werte,{gene:{v:'BRCA1',src:'beispiel'},hgvsc:{v:'c.181T>G',src:'beispiel'},hgvsp:{v:'p.Cys61Gly',src:'beispiel'},csq:{v:'missense_variant',src:'beispiel'},revel:{v:0.95,src:'beispiel'},sai:{v:0.02,src:'beispiel'}});
   f.entscheidungen={PS3:{lvl:'S',why:'fiktiv'},PM1:{lvl:'M',why:'fiktiv'}};
-  zeigeFall();$('detected').innerHTML='';update();st('Beispiel mit fiktiven Werten – kein realer Befund. „Daten automatisch laden“ beginnt einen neuen Fall mit echten Daten.')});
+  zeigeFall();$('detected').innerHTML='';update();st('Beispiel mit fiktiven Werten – kein realer Befund. „Variante auflösen“ beginnt einen neuen Fall mit echten Daten.')});
 $('copy').addEventListener('click',async()=>{const t=$('report').value;try{await navigator.clipboard.writeText(t);$('copied').textContent=letzte?.status==='berechnet'?'Kopiert.':'Kopiert (Entwurf ohne Einstufung).'}catch{$('report').select();$('copied').textContent='Markiert – bitte manuell kopieren.'}});
 $('save').addEventListener('click',()=>{const h=getHist();const b=letzte;
   const e={q:fall.input||'(ohne Bezeichnung)',klasse:fall.modus==='beispiel'?'Beispiel':b.status==='berechnet'?b.klasse.label:'Entwurf',date:new Date().toLocaleString('de-DE'),fall:JSON.parse(JSON.stringify(fall)),bericht:$('report').value,engine:E.ENGINE_VERSION,app:VERSION};
@@ -661,8 +658,8 @@ $('tests').innerHTML=TESTS.map(([q,t],i)=>`<button class="chip" data-t="${i}">${
 $('tests').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const[q,,inh]=TESTS[+b.dataset.t];const f=neuerFall(q);f.kontext.inh=inh;zeigeFall();onQuery();load()});
 // ---------- Hilfe: Fragezeichen an jedem Teil ----------
 const HELP={
-v:['Schritt 1: Variante',`<p>Eingabe der Variante. Die App versteht: Gen mit c. (<code>BRCA1:c.181T>G</code>), Transkript mit c. (<code>NM_007294.4:c.181T>G</code>), eine Position auf GRCh38 (<code>17-43106487-A-C</code>) oder eine rsID.</p>
-<p><b>„Daten automatisch laden“</b> übermittelt die eingegebene Variante an zwei öffentliche Forschungsdatenbanken und füllt die Felder in Schritt 2 automatisch aus:</p><ol>
+v:['Variante',`<p>Eingabe der Variante. Die App versteht: Gen mit c. (<code>BRCA1:c.181T>G</code>), Transkript mit c. (<code>NM_007294.4:c.181T>G</code>), eine Position auf GRCh38 (<code>17-43106487-A-C</code>) oder eine rsID.</p>
+<p><b>„Variante auflösen“</b> übermittelt die eingegebene Variante an zwei öffentliche Forschungsdatenbanken und füllt Quellen und Werte in der Übersicht automatisch aus:</p><ol>
 <li><b>Ensembl</b> (European Bioinformatics Institute, EMBL-EBI) – über den Variant Effect Predictor (rest.ensembl.org) werden Gen, HGVS-Bezeichnung und Art der Variante bestimmt, ausgewertet auf dem MANE-Select-Transkript. Zusätzlich liefert Ensembl drei Vorhersagewerte: <b>REVEL</b> schätzt, ob ein Aminosäureaustausch schädlich ist; <b>SpliceAI</b> schätzt, ob die Variante das Spleißen beeinträchtigt; <b>AlphaMissense</b> dient nur zur Information. Die ClinVar-Einstufung wird ebenfalls nur informativ angezeigt.</li>
 <li><b>gnomAD v4</b> (Broad Institute, gnomad.broadinstitute.org) – zeigt, wie häufig die Variante bei rund 807.000 Personen vorkommt (730.947 Exome und 76.215 Genome; Personen mit schweren pädiatrischen Erkrankungen sind nicht enthalten). Daraus leiten sich die Häufigkeitskriterien BA1, BS1 und PM2 ab. Indels werden vor der Abfrage links ausgerichtet, wie gnomAD sie speichert. Übernommen wird nur ein Treffer für genau dieses Allel. Wird es nicht gefunden, prüft die App die rsID und übernimmt den Treffer nur, wenn er nach Ausrichtung dasselbe Allel ist; zusätzlich wird die Abdeckung der Position abgefragt.</li></ol>
 <p><b>Bestätigung:</b> Erst nach erfolgreichem Abruf gilt die Variante als bestätigt (Allel auf GRCh38, Transkript mit Version). Ohne Bestätigung zeigt die App keine Einstufung. Jede Änderung der Eingabe beginnt einen neuen Fall; Werte und Antworten des vorherigen Falls werden verworfen, laufende Abrufe abgebrochen.</p>
@@ -670,7 +667,7 @@ v:['Schritt 1: Variante',`<p>Eingabe der Variante. Die App versteht: Gen mit c. 
 <p><b>„Beispiel ansehen“</b> lädt eine Demonstrationsvariante mit fiktiven Werten. So lässt sich ohne eigene Eingabe nachvollziehen, wie Fragen, Punktewertung und Bericht zusammenwirken. Es handelt sich nicht um einen realen Befund.</p>
 <p><b>Erbgang</b> ist Pflicht (auch „unbekannt“ ist möglich). <b>Erkrankung</b> ist optional, wird aber für einen BS1-Vorschlag gebraucht. Beides bleibt im Browser.</p>
 <p>Unter „Testvarianten“ liegen öffentlich bekannte Beispiele.</p>`],
-w:['Schritt 2: Art der Variante und Werte',`<p>Hier stehen die Daten, aus denen die App ihre Vorschläge ableitet. Die Werte werden beim Laden automatisch ausgefüllt und können manuell angepasst werden.</p>
+w:['Daten und Werte',`<p>Hier stehen die Daten, aus denen die App ihre Vorschläge ableitet. Die Werte werden beim Laden automatisch ausgefüllt und können manuell angepasst werden.</p>
 <ul><li><b>Art der Variante</b> – aus VEP (Sequence-Ontology-Begriffe, schwerste Folge auf dem MANE-Transkript). Sie entscheidet, welche Fragen passen, z. B. PVS1 nur bei Nullvarianten.</li>
 <li><b>gnomAD, REVEL, SpliceAI</b> – siehe die Fragezeichen an den Kästen.</li>
 <li><b>Weitere Angaben</b> – Gen, HGVS, FAF95, Homozygote, AlphaMissense (nur Information, nicht kalibriert für ACMG) und die ClinVar-Einstufung (nur Information; PP5/BP6 gibt es nicht mehr). Dort lassen sich auch die Grenzwerte für BA1 und BS1 ändern – BS1 bitte krankheitsspezifisch anpassen.</li>
@@ -686,11 +683,20 @@ rv:['REVEL',`<p><b>Was:</b> Ein Vorhersagewert für Missense-Varianten von 0 (ha
 sa:['SpliceAI',`<p><b>Was:</b> Ein KI-Modell, das schätzt, ob eine Variante das Spleißen verändert. Es gibt vier Δ-Werte (Akzeptor gewonnen/verloren, Donor gewonnen/verloren), jeweils 0 bis 1. Die App nimmt den höchsten.</p>
 <p><b>Quelle:</b> Vorberechnete Werte über das SpliceAI-Plugin von Ensembl VEP. Bei größeren Indels fehlen sie oft.</p>
 <p><b>Regeln nach Walker et al. 2023 (ClinGen):</b> ab 0,2 PP3 (Spleißeffekt), bis 0,1 BP4 – bei synonymen oder intronischen Varianten stattdessen BP7 (Konservierung selbst prüfen). Bei Nullvarianten wird SpliceAI nicht zusätzlich gewertet.</p>`],
-f:['Schritt 3: Fragen',`<p>Jedes ACMG/AMP-Kriterium ist als Frage formuliert. Rot spricht für pathogen, Blau für benigne. Die Antwort legt die Stärke fest: unterstützend, moderat, stark oder sehr stark.</p>
-<p><b>Vorausgefüllt</b> sind nur Kriterien mit belegter allgemeiner Regel: BA1 (siehe gnomAD), BS1 mit eigenem Grenzwert, PP3/BP4 aus REVEL und SpliceAI, BP7 – markiert mit „Vorschlag aus den Daten“. <b>Hinweise (nicht gewertet)</b> gibt es zu PVS1, PM2, PM4, BS2 und BS1 ohne Grenzwert: Sie zeigen, was die Daten nahelegen, zählen aber erst, wenn die Fachperson das Kriterium auswählt.</p>
-<p><b>Konflikte:</b> Widersprüchliche Paare (z. B. PP3 + BP4, PVS1 + PM4, PM2 + BA1) sperren die Einstufung, bis eines abgewählt ist. Paare, die nur mit Begründung zusammen gelten dürfen (z. B. PVS1 + PP3, PS2 + PM6), brauchen eine Begründung im Ergebnis.</p>
-<p>Jede Antwort lässt sich ändern; „Vorschlag wiederherstellen“ setzt den datenbasierten Vorschlag zurück. Fragen, die nicht zur Art der Variante passen, sind ausgeblendet und lassen sich einblenden.</p>
+f:['ACMG-Evidenz',`<p>Jede Zeile ist ein Kriterium, gruppiert nach Population, Variantentyp und Vorhersagen, Funktion, bekannten Varianten und Fall-/Familiendaten. Spalten: Code, Kurzbezeichnung mit Beleg, Vorschlag des Systems, Kurationsstatus und die gewertete Stärke. Rot steht für pathogene, Blau für benigne Evidenz.</p>
+<p>Ein Klick auf die Zeile öffnet die Details: die Regel als Frage, die Belege aus den Quellen, den Vorschlag, die fachliche Entscheidung (Erfüllt mit Stärke, Nicht erfüllt, Nicht anwendbar, Offen) und ein Feld für die Begründung.</p>
+<p><b>Vorschläge</b> gibt es nur für Kriterien mit belegter allgemeiner Regel (BA1, BS1 mit eigenem Grenzwert, PP3/BP4 aus REVEL und SpliceAI, BP7). Sie zählen in der Bewertung, stehen aber als „Zu prüfen“ in der Liste, bis jemand sie bestätigt oder ändert. <b>Hinweise (nicht gewertet)</b> gibt es zu PVS1, PM2, PM4, BS2 und BS1 ohne Grenzwert: Sie zählen erst, wenn die Fachperson das Kriterium auswählt.</p>
+<p><b>Begründung:</b> Wer vom Vorschlag abweicht, begründet das; bis dahin bleibt die Zeile als „Begründung fehlt“ offen. Die Begründung steht im Bericht.</p>
+<p><b>Status:</b> ● Zu prüfen · … Offen, Daten fehlen (Quelle hat nicht geantwortet – das ist keine negative Evidenz) · ○ Nicht geprüft · ↻ Neu prüfen (Erkrankung oder Erbgang geändert).</p>
+<p><b>Filter:</b> Alle, Zu prüfen, Angerechnet, Konflikte. „Nächsten offenen Punkt öffnen“ in der Ergebnisleiste springt direkt zur nächsten offenen Zeile.</p>
+<p><b>Konflikte:</b> Widersprüchliche Paare (z. B. PP3 + BP4, PVS1 + PM4, PM2 + BA1) sperren die Einstufung, bis eines abgewählt ist. Paare, die nur mit Begründung zusammen gelten dürfen (z. B. PVS1 + PP3, PS2 + PM6), brauchen eine Begründung im Konfliktkasten.</p>
 <p>Grundlage: Richards et al. 2015 mit ClinGen-SVI-Ergänzungen. Genspezifische Regeln der ClinGen-Expertengremien (VCEP) gehen vor und sind noch nicht eingebaut.</p>`],
+ctx:['Kurationskontext',`<p>Eine Variante wird für eine bestimmte Erkrankung und einen Erbgang bewertet. Der <b>Erbgang</b> ist Pflicht (auch „unbekannt“ ist möglich). Die <b>Erkrankung</b> wird für einen BS1-Vorschlag gebraucht und bleibt im Browser.</p>
+<p>Das <b>Regelprofil</b> legt fest, welche Regeln gelten. Derzeit gibt es ein allgemeines Profil (ACMG/AMP 2015, ClinGen SVI, Punkte nach Tavtigian 2020). Genspezifische Expertenprofile (ClinGen VCEP) sind noch nicht hinterlegt. „Profil anzeigen“ nennt Version, Geltungsbereich und Grundlagen.</p>
+<p>Werden Erkrankung oder Erbgang geändert, markiert Seqora alle bisherigen Entscheidungen mit „Neu prüfen“. Sie bleiben gespeichert und lassen sich einzeln oder gesammelt bestätigen.</p>`],
+src:['Quellen',`<p>Jede Karte zeigt den Abrufstatus, das Release, worauf sich der Treffer bezieht (Allel auf GRCh38, Transkript) und die Abrufzeit.</p>
+<ul><li><b>Abgerufen</b>: Daten liegen vor. <b>Nicht gefunden</b>: Die Datenbank hat geantwortet, das Allel ist dort nicht enthalten – das ist ein echter Befund.</li><li><b>Fehler</b> oder <b>Teilabruf</b>: keine oder unvollständige Antwort. Die Häufigkeit gilt dann als unbekannt, nicht als „fehlend“; daraus folgt kein Kriterium.</li><li><b>Mehrdeutig</b>: Die Eingabe passt zu mehreren Allelen, bitte die genomische Position angeben.</li></ul>
+<p>„Erneut abrufen“ fragt alle Quellen für dieselbe Variante noch einmal ab. Ihre Entscheidungen bleiben erhalten. Links öffnen den Treffer in einem neuen Tab, damit die Arbeitsposition in Seqora erhalten bleibt.</p>`],
 t0:['Häufigkeit in der Bevölkerung',`<p>BA1 und BS1 können aus gnomAD vorgeschlagen werden, PM2 erscheint nur als Hinweis (siehe Fragezeichen bei gnomAD).</p><p><b>BS2</b> (bei gesunden Erwachsenen gefunden): Homozygote in gnomAD werden nur als Hinweis gezeigt. gnomAD belegt keinen gesunden Phänotyp im relevanten Alter.</p><p>Die BA1-Ausnahmeliste (Ghosh et al. 2018, neun Allele, z. B. HFE p.Cys282Tyr) ist eingebaut: Für diese Allele wird BA1 nicht vorgeschlagen.</p>`],
 t1:['Art der Variante und Vorhersage',`<p><b>PVS1</b> wird bei Nullvarianten (Stop, Frameshift, ±1/2-Spleißstelle, Start-Verlust laut VEP) nur als Hinweis gezeigt, nicht automatisch gewertet. Eine p.-Angabe in der Eingabe bestimmt die Art der Variante nie. Die richtige Stärke ergibt sich aus dem PVS1-Entscheidungsbaum (Abou Tayoun et al. 2018): Ist Funktionsverlust der Mechanismus? Greift NMD? Letztes Exon? Alternative Startcodons?</p>
 <p><b>PM4/BP3</b> bei In-frame-Indels und Stop-Verlust (nur Hinweis). <b>PP3/BP4/BP7</b> aus REVEL und SpliceAI. <b>PP2/BP1</b> hängen vom Gen ab (Anteil benigner Missense) und werden manuell bewertet.</p>`],
@@ -704,9 +710,10 @@ r:['Ergebnis',`<p><b>Punktesystem (Tavtigian et al. 2020):</b> sehr stark 8, sta
 <p><b>Sonderregeln:</b> PP3 + PM1 höchstens 4 Punkte (als Korrektur ausgewiesen). Widersprüchliche oder abhängige Kriterien sperren die Einstufung (siehe Fragen).</p>
 <p><b>Regeln 2015:</b> Erreicht eine Seite eine Klasse und hat die andere starke Evidenz (oder erreichen beide eine Klasse), lautet der Vergleich „VUS (widersprüchlich)“.</p>
 <p>Das Ergebnis ist ein Vorschlag. Die Einstufung trifft die Fachperson.</p>`],
-b:['Schritt 4: Bericht',`<p>Der Bericht fasst Variante, Daten (mit gnomAD-Variante und Quelle), alle gewählten Kriterien mit Punkten und Begründung, das Ergebnis und die Hinweise zusammen. Er aktualisiert sich bei jeder Änderung.</p>
-<p><b>Bericht kopieren</b> legt den Text in die Zwischenablage. Ohne Einstufung beginnt er mit „ENTWURF – KEINE EINSTUFUNG“, das Beispiel mit „BEISPIEL MIT FIKTIVEN WERTEN“. Der Bericht nennt Allel, Transkript, Datenquellen mit Abrufzeit, App-, Logik- und Regelwerksversion, Herkunft jedes Werts, Vorschläge, manuelle Entscheidungen, Hinweise und Konflikte. Die <b>Notiz</b> erscheint am Ende; bitte keine Patientendaten.</p>
-<p><b>Speichern</b> legt die Bewertung im Verlauf ab – nur in diesem Browser auf diesem Gerät, nicht auf einem Server.</p>`],
+b:['Kurationsentwurf',`<p>Der Bericht fasst Variante, Daten (mit gnomAD-Variante und Quelle), alle gewählten Kriterien mit Punkten und Begründung, das Ergebnis und die Hinweise zusammen. Er aktualisiert sich bei jeder Änderung.</p>
+<p><b>Entwurf kopieren</b> legt den Text in die Zwischenablage. Ohne Einstufung beginnt er mit „ENTWURF – KEINE EINSTUFUNG“, das Beispiel mit „BEISPIEL MIT FIKTIVEN WERTEN“. Der Bericht nennt Allel, Transkript, Datenquellen mit Abrufzeit, App-, Logik- und Regelwerksversion, Herkunft jedes Werts, Vorschläge, manuelle Entscheidungen, Hinweise und Konflikte. Die <b>Notiz</b> erscheint am Ende; bitte keine Patientendaten.</p>
+<p>Die Vorschau entsteht aus demselben Fallstand wie die Ergebnisleiste. Ändert sich der Fall nach dem Kopieren, weist Seqora darauf hin, dass der früher kopierte Text veraltet ist.</p>
+<p><b>Im Browser speichern</b> legt die Bewertung im Verlauf ab – nur in diesem Browser auf diesem Gerät, nicht auf einem Server.</p>`],
 h:['Gespeichert in diesem Browser',`<p>Gespeicherte Bewertungen liegen nur im Speicher dieses Browsers (localStorage), auf keinem Server. Ein anderer Browser oder ein anderes Gerät sieht sie nicht. Wer die Browserdaten löscht, löscht auch den Verlauf.</p><p>„öffnen“ stellt den Fall wieder her und berechnet ihn mit der aktuellen Logik; weicht das Ergebnis vom gespeicherten Bericht ab, erscheint ein Hinweis. Einträge aus älteren Versionen gelten als unbestätigte Entwürfe. „löschen“ entfernt den Eintrag. Es werden höchstens 100 Einträge behalten. Auf gemeinsam genutzten Rechnern den Verlauf nach Gebrauch löschen.</p>`],
 s:['Leitlinien und Schwellenwerte',`<p>Die App nutzt einen festen Regelkatalog aus den hier verlinkten Leitlinien. Die PDFs werden nicht bei jeder Bewertung neu gelesen.</p><p>Das Regelwerk ist so gebaut, dass es austauschbar bleibt – ACMG/AMP Version 4 (punktebasiert) ist angekündigt.</p>`]
 };
@@ -738,7 +745,7 @@ applySet();
 const CHANGELOG=[
  {v:'0.6.0',d:'08.12.2026',items:['Sicherere Bewertung (Prüfbericht, Teil 1): Ohne über den Datenabruf bestätigte Variante, ohne Erbgang oder bei offenem Konflikt zeigt die App keine Klasse, sondern „Ausstehend“ mit Gründen.', 'Jede Änderung der Eingabe, „Neue Variante“, Beispiel, Testvariante und Öffnen aus dem Verlauf beginnen einen neuen Fall. Alte Werte, Antworten und Grenzwerte werden verworfen, laufende Abrufe abgebrochen.', 'Daten aus gnomAD, VEP und ClinVar werden nur für genau dieses Allel übernommen. Abruffehler oder unvollständige Daten gelten nie als „fehlt in gnomAD“. Bei fehlender Variante wird die gnomAD-Abdeckung angezeigt.', 'PVS1, PM2, PM4 und BS2 werden nicht mehr automatisch gewertet, sondern als Hinweis gezeigt. Eine p.-Angabe in der Eingabe bestimmt nie die Art der Variante.', 'BA1-Ausnahmeliste (Ghosh 2018, z. B. HFE p.Cys282Tyr) eingebaut; BA1 erst ab 2.000 Allelen in der Gruppe. BS1 nur mit eigenem, krankheitsspezifischem Grenzwert.', 'Widersprüchliche Kriterien (z. B. PP3 + BP4) sperren die Einstufung; abhängige (z. B. PVS1 + PP3) brauchen eine Begründung. „Regeln 2015“ meldet widersprüchliche Evidenz als VUS.', 'Bericht mit Allel, Transkript, Datenstand, Versionen, Herkunft jedes Werts und Korrekturen; Entwurf und Beispiel deutlich gekennzeichnet. Neues Feld „Erkrankung“.', '„Änderung vorschlagen“ schickt keine Variante und keine Falldaten mehr mit, zeigt vorher eine Vorschau und speichert das Zugangswort nicht.']},
  {v:'0.5.0',d:'07.12.2026',items:['Hinweis „Was ist neu“ nach jeder Aktualisierung und vollständiges Änderungsprotokoll (Zahnrad oder Versionsnummer unten).']},
- {v:'0.4.0',d:'07.12.2026',items:['„Änderung vorschlagen“: Stelle auf der Seite markieren und einen Änderungswunsch absenden.','Ausführlichere Hilfe zu „Daten automatisch laden“ und „Beispiel ansehen“.','Schließen-Schaltfläche in Hilfe und Einstellungen oben rechts.','VarSome-Link auf das dokumentierte Format umgestellt; Franklin-Link für GRCh38 geprüft.','Maskottchen in der Ergebnisansicht entfernt.']},
+ {v:'0.4.0',d:'07.12.2026',items:['„Änderung vorschlagen“: Stelle auf der Seite markieren und einen Änderungswunsch absenden.','Ausführlichere Hilfe zu „Variante auflösen“ und „Beispiel ansehen“.','Schließen-Schaltfläche in Hilfe und Einstellungen oben rechts.','VarSome-Link auf das dokumentierte Format umgestellt; Franklin-Link für GRCh38 geprüft.','Maskottchen in der Ergebnisansicht entfernt.']},
  {v:'0.3.0',d:'07.12.2026',items:['Bericht dauerhaft in der rechten Spalte unter dem Ergebnis.','Fragezeichen-Hilfe an jedem Abschnitt mit Datenquellen und Grenzwerten.','Einstellungen: Darstellung Hell/Dunkel/System und Schriftgröße.','Layout für großen Monitor (drei Spalten), Tablet und Smartphone.','Aufgelockerte Gestaltung und sachlich formulierte Texte.']},
  {v:'0.2.0',d:'07.12.2026',items:['Name Seqora, Veröffentlichung über GitHub Pages, Favicon und App-Icon.','Datenabruf aus Ensembl VEP und gnomAD v4 getestet und abgesichert: Links-Ausrichtung von Indels, rsID-Gegenprobe, FAF95 für BA1/BS1.','Eingabe per rsID und Testvarianten zum Ausprobieren.']},
  {v:'0.1.0',d:'07.12.2026',items:['Erste Version: Variante eingeben, Kriterien als Fragen, Punktesystem nach Tavtigian 2020, Vergleich mit den Regeln von 2015, Bericht und Verlauf.']}
@@ -758,6 +765,7 @@ function showNews(){
 document.addEventListener('click',e=>{if(e.target.closest('[data-log]')){e.preventDefault();openLog()}});
 showNews();
 
+SeqoraUI.init({fall:()=>fall,update,load,version:()=>VERSION,helpBtn});
 zeigeFall();update();renderHist();
 }
 </script>

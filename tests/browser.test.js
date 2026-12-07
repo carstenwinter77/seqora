@@ -68,7 +68,7 @@ test('P0-01: Eingabe A→ungültig/leer/B übernimmt keine Evidenz des alten Fal
     await page.fill('#q', neu);
     const rep = await page.inputValue('#report'); // sofort, ohne Wartezeit
     assert.doesNotMatch(rep, /BRCA1|1\.66e-5|Cys61Gly|REVEL 0\.948/, neu);
-    assert.equal(await page.textContent('#cls'), 'Ausstehend', neu);
+    assert.equal(await page.textContent('#cls'), 'Bewertung ausstehend', neu);
     assert.equal(await page.inputValue('#d-revel'), '', neu);
   }
   assert.deepEqual(fehler, []);
@@ -113,7 +113,7 @@ test('P0-04: Frameshift aus der Eingabe mit Häufigkeit 0 ergibt keine Klasse', 
   await page.fill('#q', 'BRCA1:c.5266dup p.Gln1756ProfsTer74');
   await page.fill('#d-af', '0');
   await page.locator('#inhChips [data-v="AD"]').click();
-  assert.equal(await page.textContent('#cls'), 'Ausstehend');
+  assert.equal(await page.textContent('#cls'), 'Bewertung ausstehend');
   assert.doesNotMatch(await page.inputValue('#report'), /PVS1 sehr stark \(\+8\)|PM2 unterstützend \(\+1\)/);
   await ctx.close();
 });
@@ -148,7 +148,7 @@ test('P0-09: Feedback überträgt weder Variante, Bericht, Notiz noch Zugangswor
   const sent = [];
   const { page, ctx } = await seite({ relay: sent });
   await page.fill('#q', '17-43106487-A-C');
-  await page.fill('#note', 'GEHEIME-NOTIZ');
+  await page.click('#t-rp'); await page.fill('#note', 'GEHEIME-NOTIZ');
   await page.click('#vk-toggle');
   await page.click('#report', { force: true });
   await page.fill('#vk-text', 'Der Bericht sollte breiter sein.');
