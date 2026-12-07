@@ -4,6 +4,16 @@ Neueste Version zuerst. **Regel:** Jede Änderung an der App wird hier und im Ar
 
 Versionsnummern: kleine Korrekturen erhöhen die letzte Stelle (0.5.0 → 0.5.1), neue Funktionen die mittlere (0.5.1 → 0.6.0).
 
+## 0.6.0 · 08.12.2026
+- Sicherere Bewertung (Prüfbericht, Teil 1): Ohne über den Datenabruf bestätigte Variante, ohne Erbgang oder bei offenem Konflikt zeigt die App keine Klasse, sondern „Ausstehend“ mit Gründen.
+- Jede Änderung der Eingabe, „Neue Variante“, Beispiel, Testvariante und Öffnen aus dem Verlauf beginnen einen neuen Fall. Alte Werte, Antworten und Grenzwerte werden verworfen, laufende Abrufe abgebrochen.
+- Daten aus gnomAD, VEP und ClinVar werden nur für genau dieses Allel übernommen. Abruffehler oder unvollständige Daten gelten nie als „fehlt in gnomAD“. Bei fehlender Variante wird die gnomAD-Abdeckung angezeigt.
+- PVS1, PM2, PM4 und BS2 werden nicht mehr automatisch gewertet, sondern als Hinweis gezeigt. Eine p.-Angabe in der Eingabe bestimmt nie die Art der Variante.
+- BA1-Ausnahmeliste (Ghosh 2018, z. B. HFE p.Cys282Tyr) eingebaut; BA1 erst ab 2.000 Allelen in der Gruppe. BS1 nur mit eigenem, krankheitsspezifischem Grenzwert.
+- Widersprüchliche Kriterien (z. B. PP3 + BP4) sperren die Einstufung; abhängige (z. B. PVS1 + PP3) brauchen eine Begründung. „Regeln 2015“ meldet widersprüchliche Evidenz als VUS.
+- Bericht mit Allel, Transkript, Datenstand, Versionen, Herkunft jedes Werts und Korrekturen; Entwurf und Beispiel deutlich gekennzeichnet. Neues Feld „Erkrankung“.
+- „Änderung vorschlagen“ schickt keine Variante und keine Falldaten mehr mit, zeigt vorher eine Vorschau und speichert das Zugangswort nicht.
+
 ## 0.5.0 · 07.12.2026
 - Hinweis „Was ist neu“ nach jeder Aktualisierung und vollständiges Änderungsprotokoll (Zahnrad oder Versionsnummer unten).
 

@@ -25,7 +25,7 @@ Eine Web-App, mit der man genetische Sequenzvarianten nach den ACMG/AMP-Leitlini
 - Punkte (Tavtigian 2020): sehr stark 8, stark 4, moderat 2, unterstützend 1. Benigne Kriterien zählen negativ.
 - Klassen: pathogen ≥ 10, wahrscheinlich pathogen 6–9, VUS 0–5, wahrscheinlich benigne −1 bis −6, benigne ≤ −7. BA1 entscheidet allein (benigne).
 - Zum Vergleich: Kombinationsregeln Richards 2015 (Tabelle 5). Bei widersprüchlicher Evidenz ergibt sich VUS.
-- Häufigkeit: BA1 > 0,05 (einstellbar). BS1 ab einem krankheitsspezifischen Grenzwert, Standard 0,001. PM2 nur unterstützend (ClinGen), wenn die Variante in gnomAD fehlt. Bei rezessivem Erbgang zusätzlich ab einer Häufigkeit ≤ 0,0001.
+- Häufigkeit: BA1 > 0,05 (einstellbar). BS1 nur ab einem selbst gesetzten krankheitsspezifischen Grenzwert (seit 0.6.0 kein allgemeiner Standard mehr). PM2 nur unterstützend (ClinGen), wenn die Variante in gnomAD fehlt. Bei rezessivem Erbgang zusätzlich ab einer Häufigkeit ≤ 0,0001.
 - BS2-Hinweis bei Homozygoten in gnomAD und dominantem Erbgang.
 - PVS1 wird bei Nullvarianten vorgeschlagen, mit dem Hinweis auf den PVS1-Entscheidungsbaum (Abou Tayoun 2018).
 - PM4 wird bei In-frame-Varianten und Stop-Verlust vorgeschlagen.
