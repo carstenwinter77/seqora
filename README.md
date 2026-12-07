@@ -76,6 +76,9 @@ Ein Zusatz wie `p.Cys61Gly` hinter der c.-Angabe ist erlaubt, wird aber nur ange
 
 ### Rückmeldung
 
+**Fachfragen:** Oben rechts unter **„Fragen an die Fachperson“** stehen die fachlichen Entscheidungen, die die App bewusst nicht selbst trifft (Liste in `fragen.js`). Antworten werden wie Vorschläge als öffentliches Issue gespeichert.
+
+
 Am einfachsten direkt in der App: oben rechts **„Änderung vorschlagen“** drücken, die betroffene Stelle antippen, den Wunsch eintragen und „Absenden“. Jeder Vorschlag wird ein eigenes [Issue](https://github.com/carstenwinter77/seqora/issues) mit der markierten Stelle; nach der Umsetzung wird es mit Verweis auf die Änderung geschlossen. Ohne Relay (siehe `relay/`) öffnet „Absenden“ GitHub mit dem fertigen Text, dort nur noch „Create“ drücken.
 Alternativ an Carsten Winter: betroffene Variante, beobachtetes und erwartetes Ergebnis. Ein Screenshot oder der kopierte Bericht erleichtert die Nachverfolgung.
 Fragen, die uns besonders interessieren:

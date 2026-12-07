@@ -4,6 +4,9 @@ Neueste Version zuerst. **Regel:** Jede Änderung an der App wird hier und im Ar
 
 Versionsnummern: kleine Korrekturen erhöhen die letzte Stelle (0.5.0 → 0.5.1), neue Funktionen die mittlere (0.5.1 → 0.6.0).
 
+## 0.9.0 · 08.12.2026
+- „Fragen an die Fachperson“ oben rechts: offene fachliche Entscheidungen (PM2-Abdeckung, Widerspruch nach Tabelle 5, BA1-Kennzahl, Krankheitsprofile, PVS1) direkt in der App beantworten. Die Antworten werden öffentlich als GitHub-Issue gespeichert, Entwürfe bleiben bis zum Absenden im Browser.
+
 ## 0.8.0 · 08.12.2026
 - Neue Oberfläche als Kurationsarbeitsplatz: oben die Variante mit bestätigter Identität (Gen, c./p., Transkript, GRCh38-Position) sowie Erkrankung, Erbgang und Regelprofil („Profil anzeigen“).
 - Drei Ansichten: Übersicht (Quellenkarten für Ensembl VEP, gnomAD und ClinVar mit Status, Release, Abrufzeit und „Erneut abrufen“), ACMG-Evidenz (Tabelle statt Fragenliste) und Bericht (Vorschau des Kurationsentwurfs mit Notiz und Verlauf).
