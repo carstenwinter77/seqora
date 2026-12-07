@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seqora – ACMG-Variantenklassifizierung</title>
+<meta name="claude:search" content="Werkzeug zur Klassifizierung genetischer Sequenzvarianten nach den ACMG/AMP-Leitlinien mit ClinGen-Ergänzungen. Man fügt eine Variante in beliebiger Schreibweise ein, tippt Antworten auf einfache Ja/Nein-Fragen an und erhält eine Klasse nach dem Bayes-Punktesystem und nach den Kombinationsregeln von 2015. Nüchternes, klinisches Layout mit Punkteskala, Antwort-Schaltflächen, Bericht zum Kopieren und Links zu gnomAD, Franklin, VarSome und ClinVar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: klinisch, ruhig, freundlich – ein Befundbogen, den man in zwei Minuten ausfüllt.
+   IDEA: Fragebogen mit Antwortknöpfen statt Kürzeln; die Punkteskala füllt sich live.
+   PICTURE: die Punkteskala von benigne bis pathogen, groß im Ergebnisblock und als Leiste am Handy.
+   COLOUR and TYPE: weiß/tiefes Tintenblau, Rot pathogen, Blau benigne, Ocker VUS; IBM Plex Sans + Mono.
+   LAYOUT: Fragen links, Ergebnis rechts klebend; unter 900px Ergebnisleiste unten fixiert. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1218);--soft:light-dark(#f3f5f8,#18202a);--line:light-dark(#d9dee6,#2a3341);--ink:light-dark(#141a24,#e6eaf0);--mute:light-dark(#5a6475,#9aa5b5);--pat:light-dark(#b42318,#ff7b6e);--ben:light-dark(#1f5fbf,#7fb0ff);--vus:light-dark(#8a6d00,#e3c25a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h2{font-size:20px;font-weight:600}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}code{overflow-wrap:anywhere}
+a{color:var(--ben)}button,input,select,textarea{font:inherit;color:inherit}
+input,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+:focus-visible{outline:2px solid var(--ben);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:28px max(5vw,16px) 4px;max-width:1320px;margin:auto}
+.top h1{font-size:clamp(28px,4vw,40px);font-weight:600}
+.top p{color:var(--mute);margin:8px 0 0;max-width:68ch}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;padding:16px max(5vw,16px) 48px;max-width:1320px;margin:auto;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding-bottom:110px}}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px}
+.card+.card{margin-top:20px}
+.step{display:flex;gap:10px;align-items:baseline}
+.step i{font-style:normal;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;flex:none}
+.big{font:500 18px "IBM Plex Mono",monospace;min-height:56px;padding:12px 14px}
+.lab{font-size:14px;font-weight:500;margin:16px 0 8px}
+.detected{margin-top:10px;font-size:15px}
+.detected b{font-weight:600}
+.status{font-size:14px;color:var(--mute);margin-top:8px}
+.status div::before{content:"• "}.status .ok{color:var(--ink)}.status .err{color:var(--pat)}
+details{margin-top:14px}summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:15px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:8px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+label.f span{color:var(--ink);font-weight:500;font-size:15px}
+</style>
+<header class="top">
+  <h1>Seqora <span style="font-weight:400;color:var(--mute);font-size:.6em">ACMG-Klassifizierung</span></h1>
+  <p>Variante einfügen, „Daten automatisch laden“ drücken, Fragen antippen, Ergebnis ablesen. Bewertet nach ACMG/AMP 2015 mit ClinGen-Ergänzungen und dem Punktesystem nach Tavtigian. Die App schlägt vor, entscheiden tut die Fachperson.</p>
+</header>
+
+<main class="wrap">
+<div>
+  <section class="card" aria-labelledby="h1s">
+    <h2 class="step" id="h1s"><i>1</i>Variante</h2>
+    <input id="q" class="big" style="margin-top:14px" placeholder="z. B. BRCA1:c.181T>G  oder  17-43106487-A-C  oder  rs28897672" autocomplete="off" spellcheck="false" aria-label="Variante">
+    <div class="hint" style="margin-top:6px">Gängige Schreibweisen: Gen:c. (BRCA1:c.181T>G), Transkript:c. (NM_007294.4:c.181T>G), GRCh38-Position (17-43106487-A-C oder chr17:43106487 A>C), rsID. Die Art der Variante wird erkannt.</div>
+    <div class="detected" id="detected" aria-live="polite"></div>
+    <div class="lab">Erbgang</div>
+    <div class="chips" id="inhChips" role="group" aria-label="Erbgang"></div>
+    <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn" id="load">Daten automatisch laden</button>
+      <button class="btn ghost" id="demo">Beispiel ansehen</button>
+      <button class="btn ghost" id="reset">Neue Variante</button>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <details>
+      <summary>Testvarianten zum Ausprobieren</summary>
+      <div class="chips" id="tests" style="margin-top:8px"></div>
+      <p class="hint">Öffentlich bekannte Varianten zum Prüfen des Datenabrufs. Kein Befund.</p>
+    </details>
+  </section>
+
+<style>
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:12px}
+.num{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft)}
+.num b{display:block;font-weight:600}
+.num small{display:block;color:var(--mute);font-size:13px;margin:2px 0 8px}
+.num input{font:500 18px "IBM Plex Mono",monospace}
+.num .chip{min-height:34px;font-size:14px;margin-top:8px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.links a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-size:14px}
+</style>
+  <section class="card" aria-labelledby="h2s">
+    <h2 class="step" id="h2s"><i>2</i>Art der Variante und Werte</h2>
+    <div class="lab">Art der Variante</div>
+    <div class="chips" id="csqChips" role="group" aria-label="Art der Variante"></div>
+    <div class="nums">
+      <div class="num"><b>gnomAD-Häufigkeit</b><small>höchste Populationsfrequenz, z. B. 0.0002</small>
+        <input id="d-af" inputmode="decimal" placeholder="unbekannt" aria-label="gnomAD-Häufigkeit">
+        <button class="chip" id="absent" aria-pressed="false">fehlt in gnomAD</button></div>
+      <div class="num"><b>REVEL</b><small>nur bei Missense, 0 bis 1</small>
+        <input id="d-revel" inputmode="decimal" placeholder="unbekannt" aria-label="REVEL"></div>
+      <div class="num"><b>SpliceAI</b><small>höchster Δ-Wert, 0 bis 1</small>
+        <input id="d-sai" inputmode="decimal" placeholder="unbekannt" aria-label="SpliceAI"></div>
+    </div>
+    <div class="links" id="links"></div>
+    <details>
+      <summary>Weitere Angaben und Grenzwerte</summary>
+      <div class="grid">
+        <label class="f"><span>Gen</span><input id="d-gene" class="mono"></label>
+        <label class="f"><span>HGVS c.</span><input id="d-hgvs" class="mono"></label>
+        <label class="f"><span>Protein p.</span><input id="d-prot" class="mono"></label>
+        <label class="f"><span>gnomAD FAF95 (grpmax)</span><input id="d-faf" inputmode="decimal" placeholder="aus gnomAD"></label>
+        <label class="f"><span>Homozygote in gnomAD</span><input id="d-hom" inputmode="numeric"></label>
+        <label class="f"><span>AlphaMissense</span><input id="d-am" inputmode="decimal"></label>
+        <label class="f"><span>BS1 ab Häufigkeit</span><input id="bs1" inputmode="decimal" value="0.001"></label>
+        <label class="f"><span>BA1 ab Häufigkeit</span><input id="ba1" inputmode="decimal" value="0.05"></label>
+        <label class="f" style="grid-column:1/-1"><span>ClinVar (nur Information)</span><input id="d-clinvar"></label>
+      </div>
+    </details>
+  </section>
+
+<style>
+.topic{margin-top:20px}
+.topic h3{font-size:16px;font-weight:600;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:0}
+.qt{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.qt p{margin:0;font-size:16px}
+.code{font:500 13px "IBM Plex Mono",monospace;color:var(--mute);white-space:nowrap}
+.q.on .code{color:var(--c);font-weight:600}
+.ans{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ans .chip[aria-pressed=true].y{background:var(--c);border-color:var(--c);color:var(--bg)}
+.why{font-size:13px;color:var(--mute);margin-top:8px}
+.why b{color:var(--ink);font-weight:500}
+.P{--c:var(--pat)}.B{--c:var(--ben)}
+.qhide{display:none}
+</style>
+  <section class="card" aria-labelledby="h3s">
+    <h2 class="step" id="h3s"><i>3</i>Fragen</h2>
+    <p class="hint" style="margin:8px 0 0">Vorausgefüllt aus den Werten oben (markiert mit „aus den Daten“). Einfach antippen, um etwas zu ändern. Rot spricht für pathogen, Blau für benigne.</p>
+    <div id="crits"></div>
+    <button class="chip" id="toggleAll" style="margin-top:14px" aria-pressed="false">Auch nicht passende Fragen zeigen</button>
+  </section>
+
+<style>
+textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
+.hist{list-style:none;padding:0;margin:10px 0 0}
+.hist li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:8px 0;font-size:14px;flex-wrap:wrap}
+.hist button{border:0;background:none;color:var(--ben);cursor:pointer;text-decoration:underline;font-size:14px;min-height:32px}
+.src{padding-left:18px;margin:10px 0 0}.src li{margin:6px 0;font-size:15px}
+</style>
+  <section class="card" aria-labelledby="h4s">
+    <h2 class="step" id="h4s"><i>4</i>Bericht</h2>
+    <label class="f" style="margin-top:12px"><span>Notiz (optional)</span><input id="note" placeholder="z. B. Phänotyp, Literatur"></label>
+    <textarea id="report" readonly style="margin-top:12px" aria-label="Bericht"></textarea>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+      <button class="btn" id="copy">Bericht kopieren</button>
+      <button class="btn ghost" id="save">Speichern</button>
+      <span class="hint" id="copied" aria-live="polite"></span>
+    </div>
+    <h3 style="font-size:16px;margin-top:20px">Gespeichert in diesem Browser</h3>
+    <ul class="hist" id="hist"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="h-src">
+    <h2 id="h-src" style="font-size:17px">Leitlinien und Schwellenwerte</h2>
+    <ul class="src">
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4544753/">Richards et al. 2015</a>: ACMG/AMP-Kriterien und Kombinationsregeln.</li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/32720330/">Tavtigian et al. 2020</a>: Punktesystem 8/4/2/1 und Klassengrenzen.</li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9748256/">Pejaver et al. 2022</a>: REVEL-Schwellen für PP3/BP4.</li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10357475/">Walker et al. 2023</a>: SpliceAI für PP3, BP4, BP7.</li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/?term=Abou+Tayoun+2018+PVS1+recommendations">Abou Tayoun et al. 2018</a>: PVS1-Entscheidungsbaum.</li>
+      <li><a href="https://clinicalgenome.org/working-groups/sequence-variant-interpretation/">ClinGen SVI</a>: PM2 unterstützend, BA1, de novo, PP5/BP6 abgeschafft.</li>
+    </ul>
+    <p class="hint">Genspezifische Regeln der ClinGen-Expertengremien gehen vor. An Datenbanken geht nur die Variante, nie Patientendaten.</p>
+  </section>
+</div>
+
+<style>
+.side{position:sticky;top:16px}
+.score{font:600 clamp(52px,9vw,72px)/1 "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums}
+.cls{font-size:22px;font-weight:600;margin-top:4px}
+.scale{position:relative;height:50px;margin:20px 0 4px}
+.bar{position:absolute;left:0;right:0;top:14px;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--ben) 0 14%,color-mix(in srgb,var(--ben) 45%,var(--bg)) 14% 45%,color-mix(in srgb,var(--vus) 55%,var(--bg)) 45% 72%,color-mix(in srgb,var(--pat) 45%,var(--bg)) 72% 91%,var(--pat) 91% 100%)}
+.pin{position:absolute;top:4px;width:4px;height:34px;background:var(--ink);border-radius:2px;transform:translateX(-50%);transition:left .35s}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.used{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.used span{font:500 13px "IBM Plex Mono",monospace;padding:4px 8px;border-radius:6px;border:1px solid var(--c);color:var(--c);white-space:nowrap}
+.warn{font-size:14px;color:var(--pat);margin-top:10px}
+.cmp{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:15px}
+.cmp div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.cmp b{font-weight:600;text-align:right}
+.mbar{display:none}
+@media(max-width:900px){.side{position:static}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;gap:14px;align-items:center;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgb(0 0 0/.08);cursor:pointer;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
+  .mbar .s{font:600 28px "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums}
+  .mbar .c{font-weight:600}.mbar .m{margin-left:auto;font-size:13px;color:var(--mute)}}
+</style>
+<aside class="side" id="result">
+  <section class="card" aria-labelledby="h-res">
+    <h2 id="h-res" style="font-size:15px;color:var(--mute);font-weight:500">Ergebnis</h2>
+    <div class="score" id="score">0</div>
+    <div class="cls" id="cls">VUS</div>
+    <div class="scale" aria-hidden="true"><div class="bar"></div><div class="pin" id="pin"></div></div>
+    <div class="ticks" aria-hidden="true"><span>benigne</span><span>VUS</span><span>pathogen</span></div>
+    <div class="used" id="used"></div>
+    <div class="warn" id="warn"></div>
+    <div class="cmp">
+      <div><span>Punktesystem</span><b id="c-pts">–</b></div>
+      <div><span>Regeln 2015</span><b id="c-2015">–</b></div>
+    </div>
+    <p class="hint" style="margin-top:12px">Pathogen ≥ 10 · wahrscheinlich pathogen 6–9 · VUS 0–5 · wahrscheinlich benigne −1 bis −6 · benigne ≤ −7</p>
+  </section>
+</aside>
+</main>
+<button class="mbar" id="mbar" aria-label="Zum Ergebnis"><span class="s" id="m-s">0</span><span class="c" id="m-c">VUS</span><span class="m">Details ↑</span></button>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LV={VS:'sehr stark',S:'stark',M:'moderat',P:'unterstützend',SA:'alleinstehend'};
+const PTS={VS:8,S:4,M:2,P:1};
+const MISS='missense_variant',LOF=['stop_gained','frameshift_variant','splice_donor_variant','splice_acceptor_variant','start_lost'];
+const INFR=['inframe_deletion','inframe_insertion','stop_lost'];
+const CSQ=[['missense_variant','Missense'],['stop_gained','Stop (Nonsense)'],['frameshift_variant','Frameshift'],['splice_donor_variant','Spleißstelle ±1/2'],['synonymous_variant','Synonym'],['inframe_deletion','In-frame Indel'],['start_lost','Start-Verlust'],['stop_lost','Stop-Verlust'],['intron_variant','Intronisch'],['other','Sonstige']];
+const INH=[['AD','dominant'],['AR','rezessiv'],['XL','X-chromosomal'],['U','unbekannt']];
+// Fragen statt Kürzel. rel(d): Frage passt zur Variante
+const TOPICS=[
+ ['Häufigkeit in der Bevölkerung',[
+  ['BA1','B','SA','Häufiger als der BA1-Grenzwert (standard 5 %) in einer Population?'],
+  ['BS1','B','S','Häufiger, als für die Erkrankung zu erwarten wäre?'],
+  ['PM2','P','P','Fehlt sie in gnomAD oder ist sie extrem selten?'],
+  ['BS2','B','S','Bei gesunden Erwachsenen gefunden, passend zum Erbgang?']]],
+ ['Art der Variante und Vorhersage',[
+  ['PVS1','P','VS','Führt sie zum Funktionsverlust – und ist Funktionsverlust der Krankheitsmechanismus?',d=>LOF.includes(d.csq)],
+  ['PM4','P','M','Ändert sie die Proteinlänge außerhalb einer Repeat-Region?',d=>INFR.includes(d.csq)],
+  ['BP3','B','P','In-frame-Änderung in einer Repeat-Region ohne bekannte Funktion?',d=>INFR.includes(d.csq)],
+  ['PP3','P','P','Sagen Vorhersageprogramme einen schädlichen Effekt voraus?'],
+  ['BP4','B','P','Sagen Vorhersageprogramme keinen Effekt voraus?'],
+  ['BP7','B','P','Synonym oder intronisch, ohne Spleißeffekt und nicht hoch konserviert?',d=>['synonymous_variant','intron_variant'].includes(d.csq)],
+  ['PP2','P','P','Missense in einem Gen, in dem Missense typischerweise krank macht?',d=>d.csq===MISS],
+  ['BP1','B','P','Missense in einem Gen, in dem fast nur verkürzende Varianten krank machen?',d=>d.csq===MISS]]],
+ ['Bekannte Varianten und Region',[
+  ['PS1','P','S','Ist derselbe Aminosäureaustausch schon als pathogen bekannt?',d=>d.csq===MISS],
+  ['PM5','P','M','Ist an derselben Position ein anderer pathogener Missense bekannt?',d=>d.csq===MISS],
+  ['PM1','P','M','Liegt sie in einem Hotspot oder einer kritischen Domäne ohne benigne Varianten?']]],
+ ['Patient und Familie',[
+  ['PS2','P','S','De novo, mit bestätigter Elternschaft?'],
+  ['PM6','P','M','De novo, aber Elternschaft nicht bestätigt?'],
+  ['PM3','P','M','In trans mit einer pathogenen Variante (rezessiv)?',d=>d.inh!=='AD'],
+  ['BP2','B','P','Zusammen mit einer pathogenen Variante gefunden (trans bei dominant oder cis)?'],
+  ['PP1','P','P','Segregiert sie mit der Erkrankung in der Familie?'],
+  ['BS4','B','S','Fehlt sie bei betroffenen Familienmitgliedern?'],
+  ['PP4','P','P','Passt der Phänotyp sehr spezifisch zu dieser Genkrankheit?'],
+  ['BP5','B','P','Hat der Fall eine andere molekulare Ursache?'],
+  ['PS4','P','S','Bei Betroffenen deutlich häufiger als bei Gesunden?']]],
+ ['Funktionsstudien',[
+  ['PS3','P','S','Zeigen gut etablierte Funktionsstudien einen schädlichen Effekt?'],
+  ['BS3','B','S','Zeigen gut etablierte Funktionsstudien keinen Effekt?']]]
+];
+const CRIT=TOPICS.flatMap(([,qs])=>qs.map(([id,side,def,text,rel])=>({id,side,def,text,rel:rel||(()=>true)})));
+const C=id=>CRIT.find(c=>c.id===id);
+let auto={},man={},lastData={},showAll=false;
+const state={inh:'AD',csq:'',absent:false};
+
+function num(id){const v=$(id).value.trim().replace(',','.');return v===''||isNaN(+v)?null:+v}
+function data(){return{gene:$('d-gene').value.trim(),hgvs:$('d-hgvs').value.trim(),prot:$('d-prot').value.trim(),csq:state.csq,af:state.absent?0:num('d-af'),faf:state.absent?null:num('d-faf'),ac:state.absent?0:null,hom:num('d-hom'),revel:num('d-revel'),am:num('d-am'),sai:num('d-sai'),clinvar:$('d-clinvar').value.trim(),inh:state.inh,bs1:num('bs1')??0.001,ba1:num('ba1')??0.05}}
+const fmt=v=>v==null?'–':(v===0?'0':v<0.001?v.toExponential(2):String(+v.toPrecision(3)));
+
+// ---------- Eingabe verstehen ----------
+const AA='Ala|Arg|Asn|Asp|Cys|Gln|Glu|Gly|His|Ile|Leu|Lys|Met|Phe|Pro|Ser|Thr|Trp|Tyr|Val';
+function parseVcf(q){const m=q.trim().replace(/^chr/i,'').match(/^([0-9]{1,2}|X|Y|M)[:\-\s_]+(?:g\.)?(\d+)[:\-\s_]*([ACGT]+)\s*[>\-\/\s_]\s*([ACGT]+)$/i);return m?{chr:m[1].toUpperCase(),pos:+m[2],ref:m[3].toUpperCase(),alt:m[4].toUpperCase()}:null}
+function parseHgvs(q){
+  const r={};const g=q.match(/\(([A-Z0-9-]+)\)/)||q.match(/^([A-Z][A-Z0-9-]+):[cpgn]\./);if(g&&!/^NM_|^NC_|^ENST/.test(g[1]))r.gene=g[1];
+  const c=q.match(/c\.[^\s,;)]+/);if(c)r.c=c[0];
+  const p=q.match(/p\.\(?[^\s,;]+/);if(p)r.p=p[0].replace(/[()]/g,'');
+  const P=r.p||'',Cc=r.c||'';
+  if(/fs/i.test(P)||(/(del|dup|ins)/.test(Cc)&&!P&&/fs/.test(q)))r.csq='frameshift_variant';
+  else if(/(Ter|\*|X)$/.test(P)||/(Ter|\*)\d*$/.test(P))r.csq=/^p\.Ter|^p\.\*/.test(P)?'stop_lost':'stop_gained';
+  else if(/^p\.Met1/.test(P))r.csq='start_lost';
+  else if(/=/.test(P))r.csq='synonymous_variant';
+  else if(new RegExp(`^p\\.(${AA})\\d+(${AA})$`).test(P))r.csq=MISS;
+  else if(/^p\.[A-Z]\d+[A-Z]$/.test(P))r.csq=MISS;
+  else if(/del|ins|dup/.test(P))r.csq='inframe_deletion';
+  else if(/c\.-?\d+[+-][12][ACGT]|c\.-?\d+[+-][12](del|dup|ins)/.test(Cc))r.csq='splice_donor_variant';
+  else if(/c\.-?\d+[+-]\d+/.test(Cc))r.csq='intron_variant';
+  return r;
+}
+function onQuery(){
+  const q=$('q').value.trim();const v=parseVcf(q);let msg='';
+  if(!q)msg='';
+  else if(v)msg=`Erkannt: Position <b>chr${esc(v.chr)}:${v.pos} ${esc(v.ref)}>${esc(v.alt)}</b> (GRCh38). Art der Variante bitte antippen oder Daten laden.`;
+  else{const h=parseHgvs(q);
+    if(h.gene&&!$('d-gene').value)$('d-gene').value=h.gene;
+    if(h.c)$('d-hgvs').value=h.c;if(h.p)$('d-prot').value=h.p;
+    if(h.csq){setCsq(h.csq);msg=`Erkannt: <b>${esc(CSQ.find(x=>x[0]===h.csq)?.[1]||h.csq)}</b>${h.gene?` in <b>${esc(h.gene)}</b>`:''}. Falls falsch, unten ändern.`}
+    else msg='Schreibweise nicht eindeutig – Art der Variante bitte unten antippen.'}
+  $('detected').innerHTML=msg;update();
+}
+
+// ---------- Regeln (Vorschläge aus den Daten) ----------
+function rules(d){
+  const a={};
+  // BA1/BS1 nach ClinGen mit der Filter-Allelfrequenz (FAF95, grpmax), sonst mit der höchsten Gruppenfrequenz
+  const f=d.faf!=null?d.faf:d.af,fl=d.faf!=null?'FAF95':'Häufigkeit';
+  if(f!=null&&f>d.ba1)a.BA1={lvl:'SA',why:`${fl} ${fmt(f)} > ${d.ba1}`};
+  else if(f!=null&&f>d.bs1)a.BS1={lvl:'S',why:`${fl} ${fmt(f)} > ${d.bs1} (Grenzwert krankheitsspezifisch anpassen)`};
+  else if(d.af===0)a.PM2={lvl:'P',why:'fehlt in gnomAD (ClinGen: nur unterstützend)'};
+  else if(d.inh==='AR'&&d.af!=null&&d.af<=0.0001)a.PM2={lvl:'P',why:`rezessiv, Häufigkeit ${fmt(d.af)} sehr gering`};
+  if(d.inh==='AD'&&d.hom>0&&!a.BA1&&!a.BS1)a.BS2={lvl:'S',why:`${d.hom} Homozygote in gnomAD – Penetranz prüfen`};
+  const lof=LOF.includes(d.csq);
+  if(lof)a.PVS1={lvl:'VS',why:'Nullvariante – Mechanismus und NMD nach PVS1-Entscheidungsbaum prüfen, ggf. abschwächen'};
+  if(INFR.includes(d.csq))a.PM4={lvl:'M',why:'Proteinlänge verändert – Repeat-Region ausschließen'};
+  let pp3=null,bp4=null;
+  if(d.csq===MISS&&d.revel!=null){const r=d.revel;
+    if(r>=0.932)pp3={lvl:'S',why:`REVEL ${r} ≥ 0,932`};else if(r>=0.773)pp3={lvl:'M',why:`REVEL ${r} ≥ 0,773`};else if(r>=0.644)pp3={lvl:'P',why:`REVEL ${r} ≥ 0,644`};
+    else if(r<=0.016)bp4={lvl:'S',why:`REVEL ${r} ≤ 0,016`};else if(r<=0.183)bp4={lvl:'M',why:`REVEL ${r} ≤ 0,183`};else if(r<=0.290)bp4={lvl:'P',why:`REVEL ${r} ≤ 0,290`};
+    else a._ind=`REVEL ${r} liegt zwischen 0,29 und 0,644 – weder PP3 noch BP4.`}
+  if(d.sai!=null&&!lof){
+    if(d.sai>=0.2){if(pp3)pp3.why+=`; SpliceAI ${d.sai}`;else pp3={lvl:'P',why:`SpliceAI ${d.sai} ≥ 0,2 (Spleißeffekt)`};bp4=null}
+    else if(d.sai<=0.1){
+      if(['synonymous_variant','intron_variant'].includes(d.csq))a.BP7={lvl:'P',why:`SpliceAI ${d.sai} ≤ 0,1 – Konservierung prüfen`};
+      else if(bp4)bp4.why+=`; SpliceAI ${d.sai} ≤ 0,1`;
+      else if(d.csq&&d.csq!==MISS&&!INFR.includes(d.csq))bp4={lvl:'P',why:`SpliceAI ${d.sai} ≤ 0,1`};}
+  }
+  if(pp3)a.PP3=pp3;if(bp4)a.BP4=bp4;
+  return a;
+}
+function effective(){const e={};for(const c of CRIT){const m=man[c.id];const v=m!==undefined?m:(auto[c.id]?.lvl||'');if(v&&v!=='off')e[c.id]=v}return e}
+function score(e){
+  let p=0;const notes=[];
+  for(const[id,l]of Object.entries(e)){if(l==='SA')continue;p+=(C(id).side==='P'?1:-1)*(PTS[l]||0)}
+  if(e.PP3&&e.PM1){const s=PTS[e.PP3]+PTS[e.PM1];if(s>4){p-=s-4;notes.push('PP3 + PM1 zusammen auf 4 Punkte begrenzt (Pejaver 2022).')}}
+  if(e.PVS1&&e.PP3)notes.push('PVS1 und PP3 nicht für denselben Effekt doppelt werten.');
+  if(e.PVS1&&e.PM4)notes.push('PVS1 und PM4 schließen sich aus.');
+  if(e.PS2&&e.PM6)notes.push('PS2 und PM6 nicht gleichzeitig für denselben Fall.');
+  const ba1=!!e.BA1;
+  let cls=ba1?'Benigne':p>=10?'Pathogen':p>=6?'Wahrscheinlich pathogen':p>=0?'VUS':p>=-6?'Wahrscheinlich benigne':'Benigne';
+  if(ba1)notes.push('BA1 gilt allein: benigne, außer das Gen steht auf der ClinGen-Ausnahmeliste.');
+  return{p,cls,notes,ba1};
+}
+function rules2015(e){
+  const n={VS:0,S:0,M:0,P:0},b={SA:0,S:0,P:0};
+  for(const[id,l]of Object.entries(e)){if(C(id).side==='P')n[l]++;else if(l==='SA')b.SA++;else if(l==='S'||l==='VS')b.S++;else b.P++}
+  let pat=null;
+  if(n.VS>=1&&(n.S>=1||n.M>=2||(n.M===1&&n.P===1)||n.P>=2))pat='Pathogen';
+  else if(n.S>=2)pat='Pathogen';
+  else if(n.S===1&&(n.M>=3||(n.M===2&&n.P>=2)||(n.M===1&&n.P>=4)))pat='Pathogen';
+  else if((n.VS===1&&n.M===1)||(n.S===1&&n.M>=1)||(n.S===1&&n.P>=2)||n.M>=3||(n.M===2&&n.P>=2)||(n.M===1&&n.P>=4))pat='Wahrscheinlich pathogen';
+  let ben=null;if(b.SA>=1||b.S>=2)ben='Benigne';else if((b.S===1&&b.P>=1)||b.P>=2)ben='Wahrscheinlich benigne';
+  return pat&&ben?'VUS (widersprüchlich)':pat||ben||'VUS';
+}
+
+// ---------- Darstellung ----------
+function chipRow(el,list,cur,onPick){el.innerHTML=list.map(([v,t])=>`<button class="chip" data-v="${v}" aria-pressed="${v===cur}">${esc(t)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('[data-v]');if(b)onPick(b.dataset.v)}}
+function setCsq(v){state.csq=v;chipRow($('csqChips'),CSQ,state.csq,x=>{setCsq(state.csq===x?'':x);update()})}
+function setInh(v){state.inh=v;chipRow($('inhChips'),INH,state.inh,x=>{setInh(x);update()})}
+
+function renderCrits(){
+  const d=data();let h='',hidden=0;
+  if(auto._ind)h+=`<p class="hint" style="margin-top:12px">${esc(auto._ind)}</p>`;
+  for(const[title,qs]of TOPICS){
+    let rows='';
+    for(const[id]of qs){const c=C(id),a=auto[id],m=man[id],cur=m!==undefined?m:(a?.lvl||'off'),on=cur!=='off';
+      const fits=c.rel(d)||on;if(!fits)hidden++;
+      const opts=c.id==='BA1'?['SA']:c.side==='P'?['P','M','S','VS']:['P','M','S'];
+      const yes=opts.map(o=>`<button class="chip y" data-id="${id}" data-l="${o}" aria-pressed="${cur===o}">${o==='SA'?'Ja':'Ja, '+LV[o]}</button>`).join('');
+      let why='';
+      if(a)why=`<b>Aus den Daten:</b> ${esc(a.why)}`;
+      if(m!==undefined&&a)why+=` · <button class="chip" style="min-height:28px;font-size:13px" data-undo="${id}">Vorschlag wiederherstellen</button>`;
+      rows+=`<div class="q ${c.side}${on?' on':''}${fits||showAll?'':' qhide'}"><div class="qt"><p>${esc(c.text)}</p><span class="code">${id}</span></div><div class="ans"><button class="chip" data-id="${id}" data-l="off" aria-pressed="${!on}">Nein</button>${yes}</div>${why?`<div class="why">${why}</div>`:''}</div>`;
+    }
+    h+=`<div class="topic"><h3>${esc(title)}</h3>${rows}</div>`;
+  }
+  $('crits').innerHTML=h;
+  $('toggleAll').style.display=hidden?'':'none';
+  $('toggleAll').textContent=showAll?'Nicht passende Fragen ausblenden':`${hidden} nicht passende Fragen zeigen`;
+}
+function renderResult(){
+  const e=effective(),s=score(e),r15=rules2015(e);
+  const sc=s.ba1?'BA1':(s.p>0?'+':'')+s.p;
+  const col=/Pathogen/.test(s.cls)?'var(--pat)':/Benigne/.test(s.cls)?'var(--ben)':'var(--vus)';
+  for(const[i,t]of[['score',sc],['cls',s.cls],['m-s',sc],['m-c',s.cls]]){$(i).textContent=t;$(i).style.color=col}
+  const x=s.ba1?-10:Math.max(-10,Math.min(12,s.p));$('pin').style.left=((x+10)/22*100)+'%';
+  $('used').innerHTML=Object.entries(e).map(([id,l])=>{const c=C(id);const suf=l===c.def||l==='SA'?'':'_'+{VS:'VeryStrong',S:'Strong',M:'Moderate',P:'Supporting'}[l];return`<span class="${c.side}">${id}${suf}</span>`}).join('')||'<span class="hint" style="border:0;padding:0">Noch keine Kriterien – Fragen beantworten.</span>';
+  $('warn').innerHTML=s.notes.map(esc).join('<br>');
+  $('c-pts').textContent=s.cls+(s.ba1?'':` (${sc})`);$('c-2015').textContent=r15;
+  report(e,s,r15);
+}
+function report(e,s,r15){
+  const d=data(),L=[
+    'Seqora – ACMG/AMP-Klassifizierung',`Datum: ${new Date().toLocaleDateString('de-DE')}`,
+    `Variante: ${$('q').value.trim()||'–'}`,
+    `Gen: ${d.gene||'–'}  c.: ${d.hgvs||'–'}  p.: ${d.prot||'–'}`,
+    `Art: ${CSQ.find(x=>x[0]===d.csq)?.[1]||'–'}  Erbgang: ${INH.find(x=>x[0]===d.inh)[1]}`,
+    `gnomAD v4${lastData.q===$('q').value.trim()&&lastData.gnomadId?' ('+lastData.gnomadId+')':''}: ${state.absent?'fehlt':'höchste Gruppenfrequenz '+fmt(d.af)+'  FAF95 '+fmt(d.faf)}  Homozygote: ${d.hom??'–'}`,
+    `REVEL: ${d.revel??'–'}  SpliceAI: ${d.sai??'–'}  AlphaMissense: ${d.am??'–'}`,
+    `ClinVar (Info): ${d.clinvar||'–'}`,'','Kriterien:'];
+  for(const[id,l]of Object.entries(e)){const c=C(id),a=auto[id];L.push(`  ${id} ${LV[l]} (${l==='SA'?'allein':(c.side==='P'?'+':'−')+PTS[l]})${a&&man[id]===undefined?' – '+a.why:man[id]!==undefined?' – manuell':''}`)}
+  L.push('',`Punkte: ${s.ba1?'BA1':s.p}  →  ${s.cls}`,`Regeln 2015: ${r15}`);
+  if(s.notes.length)L.push('Hinweise: '+s.notes.join(' '));
+  if($('note').value.trim())L.push('Notiz: '+$('note').value.trim());
+  L.push('','Grundlage: Richards 2015; Tavtigian 2020; ClinGen SVI (PM2, PVS1, PP3/BP4 nach Pejaver 2022, Spleißen nach Walker 2023).','Softwarevorschlag – fachliche Prüfung erforderlich.');
+  $('report').value=L.join('\n');
+}
+function links(){
+  const q=$('q').value.trim(),v=(lastData.q===q&&lastData.vcf)||parseVcf(q),L=[];
+  if(v){const id=`${v.chr}-${v.pos}-${v.ref}-${v.alt}`;
+    L.push(['gnomAD',`https://gnomad.broadinstitute.org/variant/${id}?dataset=gnomad_r4`],['Franklin',`https://franklin.genoox.com/clinical-db/variant/snp/chr${id}-hg38`],['VarSome',`https://varsome.com/variant/hg38/chr${encodeURIComponent(id)}`])}
+  else if(q)L.push(['VarSome',`https://varsome.com/variant/hg38/${encodeURIComponent(q)}`],['Franklin','https://franklin.genoox.com/']);
+  const g=$('d-gene').value.trim();
+  if(q)L.push(['ClinVar',`https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent((g?g+' ':'')+($('d-prot').value.trim()||q))}`]);
+  if(g)L.push(['ClinGen',`https://search.clinicalgenome.org/kb/genes?search=${encodeURIComponent(g)}`]);
+  $('links').innerHTML=L.length?'<span class="hint" style="align-self:center">Nachschlagen:</span>'+L.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join(''):'';
+}
+function update(){auto=rules(data());renderCrits();renderResult();links()}
+
+// ---------- Automatischer Abruf: Ensembl VEP + gnomAD v4 ----------
+// Funktioniert, wenn die Seite über https (z. B. GitHub Pages) oder als lokale Datei geöffnet ist.
+// In der Claude-Artefakt-Ansicht sind externe Abrufe gesperrt.
+// Es wird nur die Variante übertragen, nie Patientendaten.
+function st(msg,cls){const d=document.createElement('div');d.textContent=msg;if(cls)d.className=cls;$('status').appendChild(d)}
+const ENS='https://rest.ensembl.org',GNOMAD='https://gnomad.broadinstitute.org/api';
+async function getJson(url,opt={},tries=2){
+  for(let i=0;i<tries;i++){
+    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
+    try{const r=await fetch(url,{...opt,signal:ctl.signal});clearTimeout(t);
+      if(r.status===429||r.status>=500){if(i<tries-1){await new Promise(z=>setTimeout(z,1500*(i+1)));continue}}
+      const txt=await r.text();let j=null;try{j=JSON.parse(txt)}catch{}
+      return{status:r.status,ok:r.ok,json:j}}
+    catch(e){clearTimeout(t);if(i===tries-1)throw new Error(e.name==='AbortError'?'Zeitüberschreitung':'keine Verbindung')}
+  }
+}
+// Eingabe in eine Form bringen, die VEP versteht
+function vepInput(q){
+  q=q.trim();const v=parseVcf(q);if(v)return{kind:'region',v};
+  const rs=q.match(/\brs\d+\b/i);if(rs&&!/[cgp]\./.test(q))return{kind:'id',id:rs[0].toLowerCase()};
+  const tx=q.match(/\b((?:NM|NR|NC|XM|ENST|LRG)_?[\w.]*?\d(?:\.\d+)?)(?:\([A-Za-z0-9-]+\))?:([cgn]\.[^\s,;]+)/);
+  if(tx)return{kind:'hgvs',h:`${tx[1]}:${tx[2]}`};
+  const h=parseHgvs(q),gene=h.gene||$('d-gene').value.trim();
+  if(gene&&h.c)return{kind:'hgvs',h:`${gene}:${h.c}`};
+  return null;
+}
+// Indels links ausrichten und kürzen, so wie gnomAD sie speichert
+async function normalize(v){
+  let{chr,pos,ref,alt}=v;
+  while(ref.length>1&&alt.length>1&&ref.at(-1)===alt.at(-1)){ref=ref.slice(0,-1);alt=alt.slice(0,-1)}
+  while(ref.length>1&&alt.length>1&&ref[0]===alt[0]){ref=ref.slice(1);alt=alt.slice(1);pos++}
+  if(ref.length===alt.length)return{chr,pos,ref,alt};
+  const W=200,start=Math.max(1,pos-W),r=await getJson(`${ENS}/sequence/region/human/${chr}:${start}..${pos-1}:1?content-type=application/json`);
+  if(!r.ok||!r.json?.seq)return{chr,pos,ref,alt};
+  let left=r.json.seq.toUpperCase();
+  for(let n=0;n<W*2;n++){
+    if(ref.length&&alt.length&&ref.at(-1)===alt.at(-1)){ref=ref.slice(0,-1);alt=alt.slice(0,-1);continue}
+    if(!ref.length||!alt.length){if(!left.length)break;const b=left.at(-1);left=left.slice(0,-1);ref=b+ref;alt=b+alt;pos--;continue}
+    break}
+  while(ref.length>1&&alt.length>1&&ref[0]===alt[0]){ref=ref.slice(1);alt=alt.slice(1);pos++}
+  return{chr,pos,ref,alt};
+}
+const GQ=`query($id:String,$rs:String){variant(variantId:$id,rsid:$rs,dataset:gnomad_r4){variant_id rsids
+ exome{ac an homozygote_count faf95{popmax popmax_population}}
+ genome{ac an homozygote_count faf95{popmax popmax_population}}
+ joint{ac an homozygote_count faf95{popmax popmax_population} populations{id ac an homozygote_count}}}}`;
+async function gnomad(vars){
+  const r=await getJson(GNOMAD,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:GQ,variables:vars})});
+  if(r.json?.data?.variant)return{found:true,v:r.json.data.variant};
+  const m=r.json?.errors?.[0]?.message||'';
+  if(/not found/i.test(m))return{found:false};
+  throw new Error(m||('HTTP '+r.status));
+}
+let busy=false;
+async function load(){
+  if(busy)return;const q=$('q').value.trim();$('status').innerHTML='';if(!q){st('Bitte zuerst eine Variante einfügen.','err');return}
+  busy=true;$('load').disabled=true;$('load').textContent='Lädt …';
+  try{await loadInner(q)}finally{busy=false;$('load').disabled=false;$('load').textContent='Daten automatisch laden'}
+}
+async function loadInner(q){
+  lastData={q};const inp=vepInput(q);
+  const opts={REVEL:1,SpliceAI:1,AlphaMissense:1,mane:1,canonical:1,hgvs:1,vcf_string:1,af_gnomade:1,af_gnomadg:1};
+  let vep=null;
+  if(!inp)st('Schreibweise nicht erkannt. Bitte z. B. BRCA1:c.181T>G, NM_007294.4:c.181T>G, 17-43106487-A-C oder rs28897672 eingeben.','err');
+  else try{st('Ensembl VEP wird abgefragt …');
+    let r;
+    if(inp.kind==='region'){const v=inp.v;r=await getJson(`${ENS}/vep/human/region`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({variants:[`${v.chr} ${v.pos} . ${v.ref} ${v.alt} . . .`],...opts})})}
+    else if(inp.kind==='id')r=await getJson(`${ENS}/vep/human/id`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({ids:[inp.id],...opts})});
+    else r=await getJson(`${ENS}/vep/human/hgvs`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({hgvs_notations:[inp.h],...opts})});
+    if(!r.ok||!Array.isArray(r.json)||!r.json.length)throw new Error(r.json?.error||('HTTP '+r.status));
+    vep=r.json[0];fillVep(vep);
+    const t=pickTx(vep)||{},got=[t.gene_symbol&&'Gen',($('d-revel').value)&&'REVEL',($('d-sai').value)&&'SpliceAI',($('d-am').value)&&'AlphaMissense'].filter(Boolean);
+    st(`Ensembl VEP (${t.mane_select?'MANE '+t.mane_select:t.transcript_id||'Transkript'}): ${got.join(', ')||'keine Scores'} geladen.`,'ok');
+    if(t.mane_select&&!/^ENST/.test(inp.h||'')&&inp.kind==='hgvs'&&!q.includes(t.mane_select.split('.')[0])&&/^NM_/.test(q))st('Hinweis: Eingegebenes Transkript weicht von MANE ab – Werte gelten für das MANE-Transkript.');
+    if(t.consequence_terms?.includes(MISS)&&!$('d-revel').value)st('REVEL für diese Variante nicht verfügbar.');
+  }catch(e){st(`Ensembl VEP: ${e.message}. Werte bitte eintragen oder über die Links nachschlagen.`,'err')}
+  let vcf=(inp?.kind==='region'?inp.v:null)||lastData.vcf;
+  if(!vcf){if(vep)st(/,/.test(vep.vcf_string||'')?'gnomAD: Diese rsID hat mehrere Allele – bitte die Position eingeben, z. B. 17-43082453-A-G.':'gnomAD: keine genomische Position ermittelt.','err');onQuery();return}
+  try{
+    st('gnomAD v4 wird abgefragt …');
+    vcf=await normalize(vcf);lastData.vcf=vcf;
+    const id=`${vcf.chr}-${vcf.pos}-${vcf.ref}-${vcf.alt}`;
+    let g=await gnomad({id});
+    if(!g.found){ // Gegenprobe über rsID, falls die Darstellung abweicht
+      const rs=[...new Set((vep?.colocated_variants||[]).map(c=>c.id).filter(x=>/^rs\d+$/.test(x)))];
+      for(const r of rs.slice(0,3)){const h=await gnomad({rs:r});if(h.found){const a=h.v.variant_id.split('-');if(a[0]===vcf.chr&&a.length===4){const len=x=>x.length;if(len(a[2])-len(a[3])===len(vcf.ref)-len(vcf.alt)){g=h;st(`gnomAD: über ${r} als ${h.v.variant_id} gefunden.`);break}}}}
+    }
+    if(!g.found){setAbsent(true);$('d-faf').value='';$('d-hom').value='';st(`gnomAD v4: ${id} nicht gefunden → „fehlt in gnomAD“ gesetzt. Abdeckung der Region im gnomAD-Browser prüfen.`,'ok')}
+    else fillGnomad(g.v);
+  }catch(e){st(`gnomAD: ${e.message}.`,'err');if(vep)fillVepFreq(vep)}
+  onQuery();
+}
+function pickTx(v){const t=v?.transcript_consequences||[];return t.find(x=>x.mane_select)||t.find(x=>x.canonical&&x.biotype==='protein_coding')||t.find(x=>x.canonical)||t[0]}
+function deep(o,re){let out=null;(function w(x){if(!x||typeof x!=='object'||out!==null)return;for(const[k,val]of Object.entries(x)){if(re.test(k)&&val!==''&&val!==null&&typeof val!=='object'&&!isNaN(+val)){out=+val;return}w(val)}})(o);return out}
+function fillVep(v){
+  const t=pickTx(v)||{};
+  if(v.vcf_string){const p=v.vcf_string.split('-');if(p.length===4)lastData.vcf={chr:p[0],pos:+p[1],ref:p[2],alt:p[3]}}
+  ['d-revel','d-am','d-sai','d-clinvar'].forEach(i=>$(i).value='');
+  if(t.gene_symbol)$('d-gene').value=t.gene_symbol;
+  if(t.hgvsc)$('d-hgvs').value=t.hgvsc.split(':')[1]||t.hgvsc;
+  if(t.hgvsp)$('d-prot').value=decodeURIComponent(t.hgvsp.split(':')[1]||t.hgvsp);
+  const terms=t.consequence_terms||[v.most_severe_consequence];
+  const map={splice_acceptor_variant:'splice_donor_variant',inframe_insertion:'inframe_deletion'};
+  const order=['stop_gained','frameshift_variant','splice_acceptor_variant','splice_donor_variant','start_lost','stop_lost','inframe_deletion','inframe_insertion',MISS,'synonymous_variant','intron_variant'];
+  const c=order.find(o=>terms.includes(o));setCsq(c?(map[c]||c):'other');
+  const rv=deep(t,/^revel(_score)?$/i);if(rv!=null)$('d-revel').value=rv;
+  const am=deep(t,/am_pathogenicity/i);if(am!=null)$('d-am').value=am;
+  const sp=t.spliceai||t.SpliceAI;if(sp)$('d-sai').value=Math.max(...['DS_AG','DS_AL','DS_DG','DS_DL'].map(k=>+sp[k]||0));
+  $('d-clinvar').value=[...new Set((v.colocated_variants||[]).flatMap(x=>x.clin_sig||[]))].join(', ');
+}
+// gnomAD-Gruppen für "grpmax" (ohne Amish, Ashkenazi, Finnen, Nahost, Sonstige – wie gnomAD selbst)
+const GRP=['afr','amr','eas','nfe','sas'];
+const GNAME={afr:'Afrikanisch',amr:'Amerikanisch/Latino',eas:'Ostasiatisch',nfe:'Europäisch (nicht finnisch)',sas:'Südasiatisch'};
+function fillGnomad(g){
+  const part=g.joint||g.exome||g.genome;let max=0,maxPop='';
+  for(const p of part.populations||[]){if(!GRP.includes(p.id)||!p.an)continue;const f=p.ac/p.an;if(f>max){max=f;maxPop=p.id}}
+  if(!part.populations){for(const x of[g.exome,g.genome])if(x&&x.an)max=Math.max(max,x.ac/x.an)}
+  const hom=part.homozygote_count??0,faf=part.faf95?.popmax;
+  setAbsent(false);$('d-af').value=+max.toPrecision(4);$('d-hom').value=hom;$('d-faf').value=faf!=null?+(+faf).toPrecision(4):'';
+  lastData.gnomadId=g.variant_id;
+  st(`gnomAD v4 (${g.variant_id}, Exome+Genome): höchste Gruppenfrequenz ${fmt(max)}${maxPop?' ('+GNAME[maxPop]+')':''}, FAF95 ${faf!=null?fmt(+faf):'–'}, Allele ${part.ac}/${part.an}, Homozygote ${hom}.`,'ok')}
+function fillVepFreq(v){let max=null;for(const cv of v.colocated_variants||[])for(const f of Object.values(cv.frequencies||{}))for(const[k,val]of Object.entries(f))if(/^gnomad[eg]_(afr|amr|eas|nfe|sas)$/.test(k))max=Math.max(max??0,+val);
+  if(max!=null){setAbsent(false);$('d-af').value=max;st(`Ersatzweise Häufigkeit aus VEP (ältere gnomAD-Version): ${fmt(max)}.`,'ok')}}
+function setAbsent(b){state.absent=b;$('absent').setAttribute('aria-pressed',b);if(b){$('d-af').value='';$('d-faf').value=''}$('d-af').disabled=b}
+
+// ---------- Speichern (nur dieser Browser) ----------
+const KEY='acmg-verlauf-v2';
+function getHist(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return[]}}
+function setHist(h){try{localStorage.setItem(KEY,JSON.stringify(h))}catch{}}
+function renderHist(){const h=getHist();$('hist').innerHTML=h.length?h.map((x,i)=>`<li><span><code>${esc(x.q)}</code> · ${esc(x.cls)} · ${esc(x.date)}</span><span><button data-open="${i}">öffnen</button> <button data-del="${i}">löschen</button></span></li>`).join(''):'<li class="hint">Noch nichts gespeichert.</li>'}
+const FIELDS=['q','d-gene','d-hgvs','d-prot','d-af','d-faf','d-hom','d-revel','d-am','d-sai','d-clinvar','bs1','ba1','note'];
+function snapshot(){const f={};FIELDS.forEach(i=>f[i]=$(i).value);return{f,man:{...man},state:{...state}}}
+function restore(s){FIELDS.forEach(i=>{if(s.f[i]!=null)$(i).value=s.f[i]});man={...s.man};setInh(s.state.inh);setCsq(s.state.csq);setAbsent(!!s.state.absent);update();window.scrollTo({top:0,behavior:'smooth'})}
+
+// ---------- Ereignisse ----------
+let tq;$('q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(onQuery,250)});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
+$('load').addEventListener('click',load);
+['d-af','d-faf','d-revel','d-sai','d-hom','d-am','d-gene','d-prot','d-hgvs','bs1','ba1','d-clinvar'].forEach(i=>$(i).addEventListener('input',update));
+$('absent').addEventListener('click',()=>{setAbsent(!state.absent);update()});
+$('note').addEventListener('input',renderResult);
+$('crits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.undo){delete man[b.dataset.undo]}else if(b.dataset.id){const id=b.dataset.id,l=b.dataset.l,a=auto[id];if((a?.lvl||'off')===l)delete man[id];else man[id]=l}else return;
+  renderCrits();renderResult()});
+$('toggleAll').addEventListener('click',()=>{showAll=!showAll;renderCrits()});
+$('mbar').addEventListener('click',()=>$('result').scrollIntoView({behavior:'smooth'}));
+$('reset').addEventListener('click',()=>{FIELDS.filter(i=>!['bs1','ba1'].includes(i)).forEach(i=>$(i).value='');man={};lastData={};setAbsent(false);setCsq('');setInh('AD');$('status').innerHTML='';$('detected').innerHTML='';update()});
+$('demo').addEventListener('click',()=>{$('reset').click();$('q').value='BRCA1:c.181T>G p.Cys61Gly';onQuery();$('d-revel').value=0.95;$('d-sai').value=0.02;setAbsent(true);man={PS3:'S',PM1:'M'};update();st('Beispiel mit ausgedachten Werten – kein echter Befund.')});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('report').value);$('copied').textContent='Kopiert.'}catch{$('report').select();$('copied').textContent='Markiert – bitte manuell kopieren.'}});
+$('save').addEventListener('click',()=>{const h=getHist();h.unshift({q:$('q').value.trim()||'(ohne Bezeichnung)',cls:$('cls').textContent,date:new Date().toLocaleString('de-DE'),s:snapshot()});setHist(h.slice(0,100));renderHist();$('copied').textContent='Gespeichert.'});
+$('hist').addEventListener('click',e=>{const h=getHist(),o=e.target.dataset.open,d=e.target.dataset.del;if(o!=null)restore(h[+o].s);if(d!=null){h.splice(+d,1);setHist(h);renderHist()}});
+
+const TESTS=[
+ ['BRCA1:c.181T>G','BRCA1 Missense (p.Cys61Gly)','AD'],
+ ['NM_000492.4:c.1521_1523del','CFTR p.Phe508del (In-frame)','AR'],
+ ['6-26092913-G-A','HFE p.Cys282Tyr (häufig)','AR'],
+ ['rs80357906','BRCA1 p.Gln1756fs (Frameshift, rsID)','AD'],
+ ['17-43045712-T-C','BRCA1 p.Tyr1853Cys (Missense)','AD'],
+ ['17-43082453-A-G','BRCA1 p.Ser1436= (synonym, häufig)','AD']];
+$('tests').innerHTML=TESTS.map(([q,t],i)=>`<button class="chip" data-t="${i}">${esc(t)}</button>`).join('');
+$('tests').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const[q,,inh]=TESTS[+b.dataset.t];$('reset').click();$('q').value=q;setInh(inh);onQuery();load()});
+setInh('AD');setCsq('');update();renderHist();
+}
+</script>
+</body>
+</html>
