@@ -68,7 +68,7 @@ test('P0-01: Eingabe A→ungültig/leer/B übernimmt keine Evidenz des alten Fal
     await page.fill('#q', neu);
     const rep = await page.inputValue('#report'); // sofort, ohne Wartezeit
     assert.doesNotMatch(rep, /BRCA1|1\.66e-5|Cys61Gly|REVEL 0\.948/, neu);
-    assert.equal(await page.textContent('#cls'), 'Ausstehend', neu);
+    assert.equal(await page.textContent('#cls'), 'Bewertung ausstehend', neu);
     assert.equal(await page.inputValue('#d-revel'), '', neu);
   }
   assert.deepEqual(fehler, []);
@@ -113,7 +113,7 @@ test('P0-04: Frameshift aus der Eingabe mit Häufigkeit 0 ergibt keine Klasse', 
   await page.fill('#q', 'BRCA1:c.5266dup p.Gln1756ProfsTer74');
   await page.fill('#d-af', '0');
   await page.locator('#inhChips [data-v="AD"]').click();
-  assert.equal(await page.textContent('#cls'), 'Ausstehend');
+  assert.equal(await page.textContent('#cls'), 'Bewertung ausstehend');
   assert.doesNotMatch(await page.inputValue('#report'), /PVS1 sehr stark \(\+8\)|PM2 unterstützend \(\+1\)/);
   await ctx.close();
 });
@@ -148,7 +148,7 @@ test('P0-09: Feedback überträgt weder Variante, Bericht, Notiz noch Zugangswor
   const sent = [];
   const { page, ctx } = await seite({ relay: sent });
   await page.fill('#q', '17-43106487-A-C');
-  await page.fill('#note', 'GEHEIME-NOTIZ');
+  await page.click('#t-rp'); await page.fill('#note', 'GEHEIME-NOTIZ');
   await page.click('#vk-toggle');
   await page.click('#report', { force: true });
   await page.fill('#vk-text', 'Der Bericht sollte breiter sein.');
@@ -170,13 +170,14 @@ test('P0-09: Feedback überträgt weder Variante, Bericht, Notiz noch Zugangswor
 test('P2-03/P1-08: Fokus bleibt nach Auswahl; Begründungsfeld behält den Fokus beim Tippen', opts, async () => {
   const { page, ctx } = await seite();
   await page.fill('#q', 'BRCA1:c.181T>G');
-  await page.locator('[data-id="PS3"][data-l="VS"]').focus();
+  await page.click('#t-ev'); await page.click('#rh-PS3');
+  await page.locator('#r-PS3 [data-act="ja"][data-str="VS"]').focus();
   await page.keyboard.press('Enter');
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.id + document.activeElement.dataset.l), 'PS3VS');
-  assert.match(await page.textContent('#sperre'), /Begründung angeben/);
+  assert.equal(await page.evaluate(() => document.activeElement.closest('.row').id + document.activeElement.dataset.str), 'r-PS3VS');
+  assert.match(await page.textContent('#railBox'), /Begründung angeben/);
   await page.locator('[data-why="PS3"]').click();
   await page.keyboard.type('Assay XY, Testwert');
   assert.equal(await page.evaluate(() => document.activeElement.dataset.why), 'PS3');
-  assert.doesNotMatch(await page.textContent('#sperre'), /PS3 sehr stark/);
+  assert.doesNotMatch(await page.textContent('#railBox'), /PS3 sehr stark/);
   await ctx.close();
 });

@@ -13,11 +13,11 @@ Eine Web-App, mit der man genetische Sequenzvarianten nach den ACMG/AMP-Leitlini
 
 ## Aktueller Stand der App
 - Veröffentlicht als Artefakt „ACMG-Variantenklassifizierung“: https://claude.ai/artifact/5NxMCBxLg3JwQFAkBjuMsw (in der Seitenleiste angepinnt). Der Quelltext liegt bei als acmg-klassifizierung.html.
-- Ablauf in vier Schritten: 1. Variante, 2. Art der Variante und Werte, 3. Fragen, 4. Bericht.
+- Seit 0.8.0 Kurationsarbeitsplatz: Variantenkopf (Identität, Erkrankung, Erbgang, Regelprofil), Tabs Übersicht / ACMG-Evidenz / Bericht, Ergebnisleiste rechts.
 - Ein Eingabefeld für alle gängigen Schreibweisen: HGVS (c./p.), chr:pos ref>alt, 17-43094464-C-T. Gen und Art der Variante werden erkannt (Missense, Stop, Frameshift, Spleißstelle, synonym, intronisch).
 - Erbgang und Art der Variante wählt man über Schaltflächen. Sichtbar sind nur drei Zahlen: gnomAD-Häufigkeit, REVEL und SpliceAI. Dazu gibt es die Schaltfläche „fehlt in gnomAD“.
-- Die Kriterien sind als Fragen in normalem Deutsch formuliert, nach Themen geordnet. Antworten: Nein / Ja mit Stärke. Fragen, die nicht zur Variante passen, sind ausgeblendet.
-- Das Ergebnis aktualisiert sich live. Am Handy steht es als Leiste unten.
+- Die Kriterien stehen als Evidenzmatrix nach Bereichen; je Kriterium Beleg, Vorschlag, Entscheidung (Erfüllt mit Stärke / Nicht erfüllt / Nicht anwendbar / Offen) und Begründung.
+- Das Ergebnis aktualisiert sich live. Bei schmalem Fenster steht es als kompakter Status oben.
 - Der Bericht lässt sich kopieren. Ein Verlauf wird nur im Browser gespeichert (localStorage).
 - Auf veröffentlichten Seiten ist der Abruf externer Daten gesperrt. Lokal geöffnet fragt die HTML-Datei Ensembl VEP (Gen, Konsequenz, REVEL, SpliceAI, AlphaMissense, ClinVar) und die gnomAD-GraphQL-API (v4) ab. Das ist noch nicht getestet.
 

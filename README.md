@@ -15,12 +15,12 @@ Kein Konto, keine Installation. Läuft im Browser (Chrome, Firefox, Safari, Edge
 Die App hilft, eine einzelne Sequenzvariante nach den ACMG/AMP-Leitlinien einzustufen:
 pathogen, wahrscheinlich pathogen, VUS, wahrscheinlich benigne, benigne.
 
-1. **Variante eingeben** – in gängiger Schreibweise (siehe unten) und auf „Daten automatisch laden“ drücken.
+1. **Variante eingeben** – in gängiger Schreibweise (siehe unten) und auf „Variante auflösen“ drücken (oder Enter). Oben erscheint die bestätigte Identität: Gen, c./p., Transkript mit Version, GRCh38-Position. Darunter Erkrankung, Erbgang und Regelprofil.
 2. **Datenabruf**
    - **Ensembl VEP** (GRCh38, MANE-Select-Transkript): Gen, HGVS c./p., Art der Variante, REVEL, SpliceAI, AlphaMissense, ClinVar-Einstufung (nur zur Information).
    - **gnomAD v4** (Exome + Genome zusammen): höchste Gruppenfrequenz (grpmax), Filter-Allelfrequenz **FAF95**, Allelzahlen, Homozygote. Oder: Variante fehlt in gnomAD.
-3. **Kriterien prüfen** – die Kriterien sind als verständliche Fragen formuliert. Was sich nach einer belegten allgemeinen Regel aus den Daten ergibt, ist vorausgewählt („Vorschlag aus den Daten“). Was nur ein Anhaltspunkt ist, steht als „Hinweis (nicht gewertet)“ dabei. Jede Antwort lässt sich ändern.
-4. **Ergebnis** – Punkte (Tavtigian 2020), Vergleich mit den Kombinationsregeln (Richards 2015) und der Bericht zum Kopieren. Eine Klasse erscheint erst, wenn die Variante über den Datenabruf bestätigt ist, der Erbgang angegeben ist und kein Konflikt offen ist. Sonst steht dort „Ausstehend“ mit den Gründen.
+3. **Kriterien prüfen** – im Tab „ACMG-Evidenz“ als kompakte Tabelle nach Bereichen (Population, Vorhersagen, Funktion, bekannte Varianten, Fall/Familie) mit Vorschlag, Kurationsstatus und gewerteter Stärke. Ein Klick auf eine Zeile öffnet Beleg, Vorschlag, Entscheidung und Begründung. Filter: Alle, Zu prüfen, Angerechnet, Konflikte. Was sich nach einer belegten allgemeinen Regel aus den Daten ergibt, ist vorausgewählt („Vorschlag aus den Daten“). Was nur ein Anhaltspunkt ist, steht als „Hinweis (nicht gewertet)“ dabei. Jede Antwort lässt sich ändern.
+4. **Ergebnis** – rechts in der Ergebnisleiste, immer sichtbar, mit offenen Prüfpunkten und „Nächsten offenen Punkt öffnen“. Punkte (Tavtigian 2020), Vergleich mit den Kombinationsregeln (Richards 2015) und der Bericht zum Kopieren. Eine Klasse erscheint erst, wenn die Variante über den Datenabruf bestätigt ist, der Erbgang angegeben ist und kein Konflikt offen ist. Sonst steht dort „Ausstehend“ mit den Gründen.
 
 **Ein Fall = eine Variante.** Jede Änderung der Eingabe, „Neue Variante“, Beispiel, Testvariante oder Öffnen aus dem Verlauf beginnt einen neuen Fall. Werte, Antworten und Grenzwerte des alten Falls werden verworfen, laufende Abrufe abgebrochen.
 
@@ -49,9 +49,9 @@ Alle übrigen Kriterien beantwortet die Fachperson.
 ## Testanleitung
 
 1. Link oben öffnen.
-2. Unter Schritt 1 „Testvarianten zum Ausprobieren“ aufklappen und eine Variante auswählen. Die Daten werden automatisch geladen; unter dem Eingabefeld ist protokolliert, welche Werte abgerufen wurden.
-3. Die Werte mit gnomAD, Franklin, VarSome oder ClinVar vergleichen (Links unter Schritt 2).
-4. Fragen anpassen, Ergebnis ansehen, Bericht kopieren.
+2. Unter dem Eingabefeld „Testvarianten“ aufklappen und eine Variante auswählen. Die Daten werden automatisch geladen; unter dem Eingabefeld ist protokolliert, welche Werte abgerufen wurden.
+3. Die Werte mit gnomAD, Franklin, VarSome oder ClinVar vergleichen (Links im Tab „Übersicht“ unter „Daten und Werte“ und an den Quellenkarten).
+4. Im Tab „ACMG-Evidenz“ Kriterien entscheiden und begründen, Ergebnis rechts ansehen, im Tab „Bericht“ den Entwurf kopieren.
 5. Anschließend eigene Varianten in den im Alltag üblichen Schreibweisen prüfen.
 
 ### Testvarianten (öffentlich bekannt, kein Befund)
@@ -133,7 +133,8 @@ Was sich geändert hat, steht in [CHANGELOG.md](CHANGELOG.md) und in der App (Ve
 
 Maskottchen „Seq“, App-Icons und Farben stammen aus dem Seqora-Web-App-Set (`mascot/`, `icons/`).
 
-- `index.html` – Oberfläche (HTML, CSS, Bedienung, Datenabruf).
+- `index.html` – Seite (HTML, CSS, Datenabruf, Fallverwaltung, Verlauf, Hilfe).
+- `ui.js` – Oberfläche des Kurationsarbeitsplatzes: Variantenkopf, Quellenkarten, Evidenzmatrix, Ergebnisleiste, Berichtsvorschau. Rechnet nichts Fachliches selbst, sondern zeigt, was `engine.js` liefert.
 - `engine.js` – die Fachlogik ohne Oberfläche: Eingabe prüfen, Allel ausrichten, VEP- und gnomAD-Antworten auswerten, Regeln, Konflikte, Punkte, Regeln 2015, Bericht. Jede Ebene ist mit festen Testdaten prüfbar.
 - `vorschlag.js` – „Änderung vorschlagen“; `relay/` – kleiner Dienst, der daraus GitHub-Issues macht.
 - `tests/` – automatische Tests: `node --test tests/*.test.js` (Node 20+; die Browser-Tests brauchen Playwright mit Chromium und simulieren Ensembl und gnomAD, es gehen keine Anfragen nach außen).
