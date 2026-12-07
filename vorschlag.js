@@ -6,7 +6,10 @@
      der das Issue mit einem geheim hinterlegten Token anlegt. Kein Token in dieser Datei!
    - RELAY_URL leer: GitHub öffnet sich in einem neuen Tab mit vorausgefülltem Issue;
      dort nur noch „Create“ drücken (braucht ein kostenloses GitHub-Konto).
-   Es werden nur Angaben zur Seite übertragen, keine Patientendaten. */
+   Datenschutz: Es werden nur der eingegebene Text, die technische Kennung der markierten Stelle und
+   Anzeigeeinstellungen übertragen. Falldaten (Bereiche mit data-private: Variante, Status, Ergebnis,
+   Bericht, Notiz, Verlauf, Links) werden nie übernommen. Das Zugangswort wird nicht gespeichert.
+   Vor dem Senden zeigt eine Vorschau den vollständigen, öffentlich sichtbaren Text. */
 (()=>{
 'use strict';
 const RELAY_URL='https://seqora-vorschlag.carsten-winter77.workers.dev';
@@ -14,6 +17,9 @@ const REPO='carstenwinter77/seqora';
 const LS='seqora-vorschlag';
 const $=id=>document.getElementById(id);
 const store={get(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}},put(o){try{localStorage.setItem(LS,JSON.stringify(o))}catch{}}};
+// Früher gespeichertes Zugangswort entfernen
+{const s0=store.get();if('pw' in s0){delete s0.pw;store.put(s0)}}
+const PRIVAT='[data-private]';
 
 /* ---------- Oberfläche ---------- */
 const css=`
@@ -44,6 +50,7 @@ body.vk-on .vk-ui,body.vk-on .vk-ui *{cursor:auto!important}
 .vk-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
 .vk-msg{margin-top:12px;font-size:14px}.vk-msg.err{color:var(--pat)}
 .vk-note{font-size:13px;color:var(--mute);margin-top:10px}
+.vk-prev{margin-top:12px}.vk-prev pre{max-height:220px;overflow:auto;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:10px;border-radius:8px}
 `;
 document.head.insertAdjacentHTML('beforeend',`<style id="vk-css">${css}</style>`);
 
@@ -70,12 +77,12 @@ dlg.innerHTML=`<div class="hd"><h2 id="vk-title">Änderung vorschlagen</h2><butt
  <textarea id="vk-text" placeholder="z. B. Hier fehlt der Hinweis auf … / Diese Regel sollte bei … nicht greifen / Text unverständlich, besser: …"></textarea>
  <label class="lab" for="vk-name">Ihr Name (optional, wird gemerkt)</label>
  <input id="vk-name" autocomplete="name">
- <div id="vk-pwrow" hidden><label class="lab" for="vk-pw">Zugangswort (wird gemerkt)</label><input id="vk-pw" type="password" autocomplete="off"></div>
- <label class="ck"><input type="checkbox" id="vk-var" checked><span>Aktuell eingegebene Variante mitschicken: <code id="vk-varv"></code></span></label>
+ <div id="vk-pwrow" hidden><label class="lab" for="vk-pw">Zugangswort (wird nicht gespeichert)</label><input id="vk-pw" type="password" autocomplete="off"></div>
+ <details class="vk-prev"><summary>Vorschau: genau dieser Text wird gesendet</summary><pre id="vk-prev"></pre></details>
  <div class="vk-row"><button type="button" class="btn" id="vk-send">Absenden</button><button type="button" class="btn ghost" id="vk-copy">Text kopieren</button></div>
  <div class="vk-msg" id="vk-msg" aria-live="polite"></div>
  <p class="vk-note" id="vk-how"></p>
- <p class="vk-note">Bitte keine Patientendaten eintragen. Übertragen werden nur Ihr Text, die markierte Stelle und technische Angaben zur Anzeige (Bildschirmgröße, Browser).</p>
+ <p class="vk-note"><b>Öffentlich sichtbar:</b> Der Vorschlag wird als Issue unter github.com/carstenwinter77/seqora/issues gespeichert und ist für alle lesbar. Bitte keine Patientendaten und keine Falldaten eintragen. Variante, Ergebnis, Bericht und Notiz werden nicht mitgeschickt.</p>
 </div>`;
 document.body.append(dlg);
 $('vk-pwrow').hidden=!RELAY_URL;
@@ -101,10 +108,12 @@ addEventListener('resize',()=>{if(picked&&dlg.open)box(sel,picked)});
 /* ---------- Beschreibung der markierten Stelle ---------- */
 const clean=s=>(s||'').replace(/\s+/g,' ').trim();
 const short=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+const istPrivat=el=>!!(el.closest&&el.closest(PRIVAT));
 function textOf(el){
+  if(istPrivat(el))return'(Falldaten – nicht übertragen)';
   if(el.matches('input,textarea,select'))return clean(el.getAttribute('aria-label')||el.placeholder||(el.labels&&el.labels[0]&&el.labels[0].innerText)||el.name||el.id);
   if(el.tagName==='IMG')return clean(el.alt||el.getAttribute('src'));
-  const c=el.cloneNode(true);c.querySelectorAll('.help,svg,script,style').forEach(n=>n.remove());
+  const c=el.cloneNode(true);c.querySelectorAll('.help,svg,script,style,input,textarea,select,'+PRIVAT).forEach(n=>n.remove());
   const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);const a=[];while(w.nextNode())a.push(w.currentNode.nodeValue);
   return clean(a.join(' '))||clean(el.getAttribute('aria-label')||el.title)}
 function cssPath(el){const parts=[];let n=el;while(n&&n.nodeType===1&&n!==document.body&&parts.length<6){
@@ -115,24 +124,23 @@ function cssPath(el){const parts=[];let n=el;while(n&&n.nodeType===1&&n!==docume
 function areaOf(el){const sec=el.closest('section,aside,header,dialog,details,.card,.num')||el.closest('main');if(!sec)return'Seite';
   const h=sec.querySelector('h1,h2,h3,summary,b');let t=h?textOf(h):'';if(!t)t=sec.getAttribute('aria-label')||'';
   if(el.closest('header'))t='Kopfbereich';return clean(t)||sec.tagName.toLowerCase()}
-function attrs(el){const o={};['id','aria-label','data-help-label','data-help-slot','title','name','role','href'].forEach(a=>{const v=el.getAttribute(a);if(v)o[a]=short(v,120)});
-  for(const k in el.dataset)if(!('data-'+k in o)&&Object.keys(o).length<10)o['data-'+k]=short(String(el.dataset[k]),80);return o}
+function attrs(el){const o={};if(el.id)o.id=el.id;if(istPrivat(el))return o;
+  ['aria-label','data-help-label','data-help-slot','name','role'].forEach(a=>{const v=el.getAttribute(a);if(v)o[a]=short(v,120)});return o}
 function describe(el){const r=el.getBoundingClientRect();const set=(()=>{try{return JSON.parse(localStorage.getItem('seqora-einstellungen')||'{}')}catch{return{}}})();
   return{bereich:areaOf(el),text:short(textOf(el),300),element:el.tagName.toLowerCase(),selektor:cssPath(el),attribute:attrs(el),
     position:{x:Math.round(r.left+scrollX),y:Math.round(r.top+scrollY),breite:Math.round(r.width),hoehe:Math.round(r.height)},
     fenster:{breite:innerWidth,hoehe:innerHeight,scrollY:Math.round(scrollY),pixelratio:devicePixelRatio},
     darstellung:{theme:set.theme||'system',zoom:set.zoom||1,dunkel:matchMedia('(prefers-color-scheme: dark)').matches},
-    browser:navigator.userAgent,seite:location.href.split('#')[0],seitenstand:document.lastModified}}
+    seite:location.origin+location.pathname,seitenstand:document.lastModified}}
 
 function renderWhat(){const d=describe(picked);$('vk-what').innerHTML='';const b=document.createElement('b');b.textContent=d.bereich;
   const s=document.createElement('span');s.textContent=' › '+d.element;const q=document.createElement('q');q.textContent=d.text||'(ohne Text)';
   const up=document.createElement('button');up.type='button';up.textContent='Größeren Bereich markieren';up.disabled=!picked.parentElement||picked.parentElement===document.body||picked.parentElement.tagName==='MAIN';
-  up.onclick=()=>{picked=picked.parentElement;box(sel,picked);renderWhat()};
+  up.onclick=()=>{picked=picked.parentElement;box(sel,picked);renderWhat();vorschau()};
   $('vk-what').append(b,s,q,up)}
 
-function openFor(el){picked=el;box(hov,null);box(sel,el);renderWhat();const s=store.get();$('vk-name').value=s.name||'';$('vk-pw').value=s.pw||'';
-  const v=$('q')?$('q').value.trim():'';$('vk-varv').textContent=v||'–';$('vk-var').checked=!!v;$('vk-var').disabled=!v;
-  $('vk-text').value='';$('vk-msg').textContent='';$('vk-msg').className='vk-msg';$('vk-send').disabled=false;dlg.showModal();$('vk-text').focus()}
+function openFor(el){picked=el;box(hov,null);box(sel,el);renderWhat();const s=store.get();$('vk-name').value=s.name||'';$('vk-pw').value='';warnte=false;
+  $('vk-text').value='';vorschau();$('vk-msg').textContent='';$('vk-msg').className='vk-msg';$('vk-send').disabled=false;dlg.showModal();$('vk-text').focus()}
 function closeDlg(){dlg.close()}
 dlg.addEventListener('close',()=>{box(sel,null);picked=null});
 $('vk-x').addEventListener('click',closeDlg);
@@ -140,9 +148,8 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
 
 /* ---------- Issue-Text ---------- */
 function build(){const wunsch=$('vk-text').value.trim();const name=$('vk-name').value.trim();const d=describe(picked);
-  const variante=$('vk-var').checked&&$('q')?$('q').value.trim():'';
   const title='Vorschlag: '+short(clean(wunsch),70)+(d.bereich?` [${short(d.bereich,30)}]`:'');
-  const meta={version:1,von:name||null,zeit:new Date().toISOString(),variante:variante||null,...d};
+  const meta={version:2,von:name||null,zeit:new Date().toISOString(),...d};
   const body=`<!-- seqora-vorschlag v1 -->
 ### Wunsch
 ${wunsch}
@@ -151,7 +158,7 @@ ${wunsch}
 - **Bereich:** ${d.bereich}
 - **Element:** \`${d.element}\` – „${d.text.replace(/`/g,"'")}“
 - **Selektor:** \`${d.selektor.replace(/`/g,"'")}\`
-${variante?`- **Variante in der Eingabe:** \`${variante.replace(/`/g,"'")}\`\n`:''}- **Von:** ${name||'(ohne Namen)'}
+- **Von:** ${name||'(ohne Namen)'}
 
 <details><summary>Technische Angaben</summary>
 
@@ -163,10 +170,16 @@ ${JSON.stringify(meta,null,2)}
 
 $('vk-copy').addEventListener('click',async()=>{const{title,body,wunsch}=build();if(!wunsch){msg('Bitte zuerst den Wunsch eintragen.',1);return}
   try{await navigator.clipboard.writeText(title+'\n\n'+body);msg('Kopiert. Sie können den Text z. B. per E-Mail schicken.')}catch{msg('Kopieren nicht möglich.',1)}});
+function vorschau(){if(!picked)return;const{title,body}=build();$('vk-prev').textContent=title+'\n\n'+body}
+let warnte=false;
+['vk-text','vk-name'].forEach(i=>$(i).addEventListener('input',()=>{warnte=false;vorschau()}));
+// Enthält der Freitext die aktuell eingegebene Variante? Dann einmal nachfragen.
+function enthaeltFall(t){const q=$('q')?$('q').value.trim():'';return q.length>=4&&t.toLowerCase().includes(q.toLowerCase())}
 function msg(t,err){const m=$('vk-msg');m.textContent=t;m.className='vk-msg'+(err?' err':'')}
 
 $('vk-send').addEventListener('click',async()=>{const{title,body,wunsch,name}=build();if(!wunsch){msg('Bitte zuerst den Wunsch eintragen.',1);$('vk-text').focus();return}
-  const s=store.get();s.name=name;if(RELAY_URL)s.pw=$('vk-pw').value;store.put(s);
+  if(enthaeltFall(title+body)&&!warnte){warnte=true;msg('Der Text enthält die aktuell eingegebene Variante und wird öffentlich sichtbar. Bitte prüfen; erneut „Absenden“ drücken, um trotzdem zu senden.',1);return}
+  const s=store.get();s.name=name;delete s.pw;store.put(s);
   if(!RELAY_URL){
     let b=body;const base=`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=`;
     while(base.length+encodeURIComponent(b).length>7500&&b.length>200)b=b.slice(0,Math.floor(b.length*.85))+'\n…(gekürzt)';

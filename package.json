@@ -1,0 +1,8 @@
+{
+  "name": "seqora",
+  "private": true,
+  "description": "Seqora – ACMG/AMP-Klassifizierung genetischer Varianten (Tests)",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
