@@ -9,7 +9,7 @@
    Es werden nur Angaben zur Seite übertragen, keine Patientendaten. */
 (()=>{
 'use strict';
-const RELAY_URL='';                       // z. B. 'https://seqora-vorschlag.<name>.workers.dev'
+const RELAY_URL='https://seqora-vorschlag.carsten-winter77.workers.dev';
 const REPO='carstenwinter77/seqora';
 const LS='seqora-vorschlag';
 const $=id=>document.getElementById(id);
