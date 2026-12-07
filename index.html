@@ -84,6 +84,7 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
   <button type="button" class="gear" id="gear" aria-label="Einstellungen" title="Einstellungen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
+<aside class="news" id="news" hidden aria-label="Was ist neu"></aside>
 <main class="wrap">
 <div class="main">
 <div class="colA">
@@ -293,6 +294,13 @@ details{margin-top:20px}
 .mbar{background:var(--bg)}
 #helpBody,#setBody{line-height:1.6}
 .used span.hint{white-space:normal;font-family:inherit}
+.news{max-width:1360px;margin:0 auto;padding:0 max(4vw,16px)}
+.news-in{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;padding:16px 18px;margin-top:4px}
+.news-in ul{margin:8px 0;padding-left:20px}.news-in li{margin:4px 0}
+.linkbtn{border:0;background:none;padding:0;color:var(--ben);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
+.foot{max-width:1360px;margin:0 auto;padding:0 max(4vw,16px) 40px;font-size:14px;color:var(--mute)}
+@media(max-width:900px){.foot{padding-bottom:120px}}
+@media(min-width:1500px){.news,.foot{max-width:1880px}}
 #helpDlg .hd,#setDlg .hd{justify-content:space-between;align-items:flex-start}
 #helpDlg .hd form,#setDlg .hd form{margin:0 0 0 auto;flex:none}
 #helpDlg .hd h2,#setDlg .hd h2{padding-top:5px}
@@ -308,6 +316,8 @@ details{margin-top:20px}
     <button class="chip" id="zPlus" aria-label="Größer">A+</button>
     <button class="chip" id="zReset">Zurücksetzen</button>
   </div>
+  <div class="lab">Über Seqora</div>
+  <p style="margin:0"><span id="setVer">Version</span> · <button type="button" class="linkbtn" data-log>Änderungsprotokoll</button></p>
   <p class="hint">Wird nur in diesem Browser gespeichert. Tastatur: Strg/Cmd + Plus/Minus vergrößert zusätzlich die ganze Seite.</p>
 </div></dialog>
 <dialog id="helpDlg" aria-labelledby="helpTitle"><div class="hd"><h2 id="helpTitle"></h2><form method="dialog"><button class="help x" aria-label="Schließen">×</button></form></div><div id="helpBody"></div></dialog>
@@ -331,6 +341,7 @@ h2.step .help,.hh .help,.num b .help{margin-left:auto}
 #helpBody{padding:0 18px 18px;font-size:15px}
 #helpBody p,#helpBody li{margin:8px 0}#helpBody ul,#helpBody ol{padding-left:20px}
 </style>
+<footer class="foot"><button type="button" class="linkbtn" data-log id="verInfo">Version</button> · <a href="https://github.com/carstenwinter77/seqora" target="_blank" rel="noopener">Quelltext auf GitHub</a></footer>
 <button class="mbar" id="mbar" aria-label="Zum Ergebnis"><span class="s" id="m-s">0</span><span class="c" id="m-c">VUS</span><span class="m">Details ↑</span></button>
 
 <script>
@@ -767,6 +778,31 @@ $('themeChips').addEventListener('click',e=>{const b=e.target.closest('[data-the
 $('zMinus').addEventListener('click',()=>stepZoom(-1));$('zPlus').addEventListener('click',()=>stepZoom(1));
 $('zReset').addEventListener('click',()=>{const o=getSet();delete o.zoom;putSet(o);applySet()});
 applySet();
+// ---------- Versionen und „Was ist neu“ ----------
+// REGEL: Jede Änderung an der App bekommt hier oben einen neuen Eintrag (neueste zuerst)
+// und denselben Eintrag in CHANGELOG.md. Auch umgesetzte Vorschläge aus „Änderung vorschlagen“.
+const CHANGELOG=[
+ {v:'0.5.0',d:'07.12.2026',items:['Hinweis „Was ist neu“ nach jeder Aktualisierung und vollständiges Änderungsprotokoll (Zahnrad oder Versionsnummer unten).']},
+ {v:'0.4.0',d:'07.12.2026',items:['„Änderung vorschlagen“: Stelle auf der Seite markieren und einen Änderungswunsch absenden.','Ausführlichere Hilfe zu „Daten automatisch laden“ und „Beispiel ansehen“.','Schließen-Schaltfläche in Hilfe und Einstellungen oben rechts.','VarSome-Link auf das dokumentierte Format umgestellt; Franklin-Link für GRCh38 geprüft.','Maskottchen in der Ergebnisansicht entfernt.']},
+ {v:'0.3.0',d:'07.12.2026',items:['Bericht dauerhaft in der rechten Spalte unter dem Ergebnis.','Fragezeichen-Hilfe an jedem Abschnitt mit Datenquellen und Grenzwerten.','Einstellungen: Darstellung Hell/Dunkel/System und Schriftgröße.','Layout für großen Monitor (drei Spalten), Tablet und Smartphone.','Aufgelockerte Gestaltung und sachlich formulierte Texte.']},
+ {v:'0.2.0',d:'07.12.2026',items:['Name Seqora, Veröffentlichung über GitHub Pages, Favicon und App-Icon.','Datenabruf aus Ensembl VEP und gnomAD v4 getestet und abgesichert: Links-Ausrichtung von Indels, rsID-Gegenprobe, FAF95 für BA1/BS1.','Eingabe per rsID und Testvarianten zum Ausprobieren.']},
+ {v:'0.1.0',d:'07.12.2026',items:['Erste Version: Variante eingeben, Kriterien als Fragen, Punktesystem nach Tavtigian 2020, Vergleich mit den Regeln von 2015, Bericht und Verlauf.']}
+];
+const VERSION=CHANGELOG[0].v,NKEY='seqora-version-gesehen';
+const newsList=e=>'<ul>'+e.items.map(i=>`<li>${esc(i)}</li>`).join('')+'</ul>';
+function openLog(){$('helpTitle').textContent='Änderungsprotokoll';$('helpBody').innerHTML=CHANGELOG.map(e=>`<h3 style="font-size:15px;margin:16px 0 4px">Version ${e.v} · ${e.d}</h3>${newsList(e)}`).join('');if($('setDlg').open)$('setDlg').close();$('helpDlg').showModal()}
+function showNews(){
+  let seen=null;try{seen=localStorage.getItem(NKEY)}catch{}
+  $('verInfo').textContent=`Version ${VERSION} · ${CHANGELOG[0].d}`;$('setVer').textContent=`Version ${VERSION}`;
+  if(seen===VERSION)return;
+  const idx=seen?CHANGELOG.findIndex(e=>e.v===seen):1;const fresh=CHANGELOG.slice(0,idx>0?idx:1);
+  $('news').innerHTML=`<div class="news-in"><div><b>Neu in Version ${VERSION}</b> <span class="hint">· ${CHANGELOG[0].d}</span>${fresh.map(newsList).join('')}<button type="button" class="linkbtn" data-log>Alle Änderungen ansehen</button></div><button type="button" class="help x" id="newsClose" aria-label="Hinweis schließen">×</button></div>`;
+  $('news').hidden=false;
+  $('newsClose').addEventListener('click',()=>{try{localStorage.setItem(NKEY,VERSION)}catch{}$('news').hidden=true});
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-log]')){e.preventDefault();openLog()}});
+showNews();
+
 setInh('AD');setCsq('');update();renderHist();
 }
 </script>

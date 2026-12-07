@@ -117,6 +117,12 @@ Mehr Hintergrund in [PROJEKTWISSEN.md](PROJEKTWISSEN.md).
 - Abou Tayoun et al. 2018, PVS1-Entscheidungsbaum
 - ClinGen SVI – https://clinicalgenome.org/working-groups/sequence-variant-interpretation/
 
+## Änderungen und Versionen
+
+Was sich geändert hat, steht in [CHANGELOG.md](CHANGELOG.md) und in der App (Versionsnummer unten oder Zahnrad → Änderungsprotokoll). Nach einer Aktualisierung zeigt die App die Neuerungen einmalig oben an.
+
+**Regel für alle Änderungen:** Jede Änderung bekommt einen Eintrag in `CHANGELOG.md` und im Array `CHANGELOG` in `index.html` (neueste zuerst, Versionsnummer erhöhen). Das gilt auch für umgesetzte Vorschläge aus „Änderung vorschlagen“.
+
 ## Technik
 
 Maskottchen „Seq“, App-Icons und Farben stammen aus dem Seqora-Web-App-Set (`mascot/`, `icons/`).
