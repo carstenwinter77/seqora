@@ -38,6 +38,11 @@ pathogen, wahrscheinlich pathogen, VUS, wahrscheinlich benigne, benigne.
 Gibt es keine FAF95 (z. B. bei manueller Eingabe), nimmt die App die höchste Gruppenfrequenz.
 Alle übrigen Kriterien (PS1–PS4, PM1, PM3, PM5, PM6, PP1, PP2, PP4, BS3, BS4, BP1–BP3, BP5) beantwortet die Fachperson.
 
+## Bedienung
+
+- **?** an jedem Abschnitt erklärt, wie der Teil funktioniert und woher die Daten kommen.
+- **Zahnrad** oben rechts: Darstellung Hell, Dunkel oder wie das System, und Schriftgröße per A− / A+.
+
 ## So testest du (für Frank)
 
 1. Link oben öffnen.
