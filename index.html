@@ -92,15 +92,16 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
     <h2 class="step" id="h1s" data-help-slot="v" data-help-label="Variante"><i>1</i>Variante</h2>
     <input id="q" class="big" style="margin-top:14px" placeholder="z. B. BRCA1:c.181T>G  oder  17-43106487-A-C  oder  rs28897672" autocomplete="off" spellcheck="false" aria-label="Variante">
     <div class="hint" style="margin-top:6px">Gängige Schreibweisen: Gen:c. (BRCA1:c.181T>G), Transkript:c. (NM_007294.4:c.181T>G), GRCh38-Position (17-43106487-A-C oder chr17:43106487 A>C), rsID. Die Art der Variante wird erkannt.</div>
-    <div class="detected" id="detected" aria-live="polite"></div>
-    <div class="lab">Erbgang</div>
+    <div class="detected" id="detected" aria-live="polite" data-private></div>
+    <div class="lab">Erbgang <span class="hint" style="font-weight:400">(Pflichtangabe, auch „unbekannt“ möglich)</span></div>
     <div class="chips" id="inhChips" role="group" aria-label="Erbgang"></div>
+    <label class="f" style="margin-top:12px"><span>Erkrankung (optional, bleibt im Browser)</span><input id="d-dis" placeholder="z. B. erblicher Brust- und Eierstockkrebs" autocomplete="off"></label>
     <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
       <button class="btn" id="load">Daten automatisch laden</button>
       <button class="btn ghost" id="demo">Beispiel ansehen</button>
       <button class="btn ghost" id="reset">Neue Variante</button>
     </div>
-    <div class="status" id="status" aria-live="polite"></div>
+    <div class="status" id="status" aria-live="polite" data-private></div>
     <details>
       <summary>Testvarianten zum Ausprobieren</summary>
       <div class="chips" id="tests" style="margin-top:8px"></div>
@@ -131,7 +132,7 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
       <div class="num"><b data-help-slot="sa" data-help-label="SpliceAI">SpliceAI</b><small>höchster Δ-Wert, 0 bis 1</small>
         <input id="d-sai" inputmode="decimal" placeholder="unbekannt" aria-label="SpliceAI"></div>
     </div>
-    <div class="links" id="links"></div>
+    <div class="links" id="links" data-private></div>
     <details>
       <summary>Weitere Angaben und Grenzwerte</summary>
       <div class="grid">
@@ -141,9 +142,10 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
         <label class="f"><span>gnomAD FAF95 (grpmax)</span><input id="d-faf" inputmode="decimal" placeholder="aus gnomAD"></label>
         <label class="f"><span>Homozygote in gnomAD</span><input id="d-hom" inputmode="numeric"></label>
         <label class="f"><span>AlphaMissense</span><input id="d-am" inputmode="decimal"></label>
-        <label class="f"><span>BS1 ab Häufigkeit</span><input id="bs1" inputmode="decimal" value="0.001"></label>
+        <label class="f"><span>BS1-Grenzwert für diese Erkrankung</span><input id="bs1" inputmode="decimal" placeholder="leer = kein BS1-Vorschlag"></label>
         <label class="f"><span>BA1 ab Häufigkeit</span><input id="ba1" inputmode="decimal" value="0.05"></label>
-        <label class="f" style="grid-column:1/-1"><span>ClinVar (nur Information)</span><input id="d-clinvar"></label>
+        <label class="f" style="grid-column:1/-1"><span>ClinVar für dieses Allel (nur Information)</span><input id="d-clinvar" readonly></label>
+        <p class="hint" style="grid-column:1/-1;margin:0">Grenzwerte gelten nur für den aktuellen Fall und werden bei „Neue Variante“ zurückgesetzt. BS1 hängt von Erkrankung, Prävalenz und Penetranz ab und wird erst mit eigenem Grenzwert vorgeschlagen.</p>
       </div>
     </details>
   </section>
@@ -169,7 +171,7 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
   <section class="card" aria-labelledby="h3s">
     <h2 class="step" id="h3s" data-help-slot="f" data-help-label="Fragen"><i>3</i>Fragen</h2>
     <p class="hint" style="margin:8px 0 0">Kriterien, die sich aus den Daten ergeben, sind vorausgewählt und mit „Aus den Daten“ gekennzeichnet. Jede Antwort lässt sich ändern. Rot steht für pathogene, Blau für benigne Evidenz.</p>
-    <div id="crits"></div>
+    <div id="crits" data-private></div>
     <button class="chip" id="toggleAll" style="margin-top:14px" aria-pressed="false">Auch nicht passende Fragen zeigen</button>
   </section>
 
@@ -184,7 +186,7 @@ textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
 <div class="colC">
   <section class="card" aria-labelledby="h-hist">
     <h2 id="h-hist" class="hh" style="font-size:17px" data-help-slot="h" data-help-label="Verlauf">Gespeichert in diesem Browser</h2>
-    <ul class="hist" id="hist"></ul>
+    <ul class="hist" id="hist" data-private></ul>
   </section>
 
   <section class="card" aria-labelledby="h-src">
@@ -214,6 +216,11 @@ textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
 .used{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .used span{font:500 13px "IBM Plex Mono",monospace;padding:4px 8px;border-radius:6px;border:1px solid var(--c);color:var(--c);white-space:nowrap}
 .warn{font-size:14px;color:var(--pat);margin-top:10px}
+.ident{font-size:13.5px;color:var(--mute);line-height:1.5;margin-bottom:6px;overflow-wrap:anywhere}.ident b{color:var(--ink);font-weight:600}
+.sperre{font-size:14px;margin-top:8px}.sperre ul{margin:6px 0;padding-left:20px}.sperre li{margin:3px 0}
+.konfl .kf{font-size:14px;margin-top:10px;padding:10px 12px;border-left:3px solid var(--pat);background:var(--soft);border-radius:8px}.konfl .kf label{margin-top:6px}
+.obs{color:var(--ink)}
+input[aria-invalid=true]{border-color:var(--pat);outline-color:var(--pat)}
 .cmp{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:15px}
 .cmp div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.cmp b{font-weight:600;text-align:right}
 .mbar{display:none}
@@ -225,22 +232,25 @@ textarea{min-height:200px;font:14px/1.5 "IBM Plex Mono",monospace}
 <aside class="side" id="result">
   <section class="card" aria-labelledby="h-res">
     <h2 id="h-res" class="hh" style="font-size:15px;color:var(--mute);font-weight:500" data-help-slot="r" data-help-label="Ergebnis">Ergebnis</h2>
-    <div class="score" id="score">0</div>
-    <div class="cls" id="cls">VUS</div>
+    <div class="ident" id="ident" data-private></div>
+    <div class="score" id="score" data-private>–</div>
+    <div class="cls" id="cls" data-private>Ausstehend</div>
+    <div class="sperre" id="sperre" data-private></div>
     <div class="scale" aria-hidden="true"><div class="bar"></div><div class="pin" id="pin"></div></div>
     <div class="ticks" aria-hidden="true"><span>benigne</span><span>VUS</span><span>pathogen</span></div>
-    <div class="used" id="used"></div>
-    <div class="warn" id="warn"></div>
+    <div class="used" id="used" data-private></div>
+    <div class="konfl" id="konfl" data-private></div>
+    <div class="warn" id="warn" data-private></div>
     <div class="cmp">
-      <div><span>Punktesystem</span><b id="c-pts">–</b></div>
-      <div><span>Regeln 2015</span><b id="c-2015">–</b></div>
+      <div><span>Punktesystem</span><b id="c-pts" data-private>–</b></div>
+      <div><span>Regeln 2015</span><b id="c-2015" data-private>–</b></div>
     </div>
     <p class="hint" style="margin-top:12px">Pathogen ≥ 10 · wahrscheinlich pathogen 6–9 · VUS 0–5 · wahrscheinlich benigne −1 bis −6 · benigne ≤ −7</p>
   </section>
   <section class="card" aria-labelledby="h4s">
     <h2 class="step" id="h4s" style="font-size:17px" data-help-slot="b" data-help-label="Bericht"><i>4</i>Bericht</h2>
-    <label class="f" style="margin-top:12px"><span>Notiz (optional)</span><input id="note" placeholder="z. B. Phänotyp, Literatur"></label>
-    <textarea id="report" readonly style="margin-top:12px" aria-label="Bericht"></textarea>
+    <label class="f" style="margin-top:12px"><span>Notiz (optional)</span><input id="note" placeholder="z. B. Literatur – keine Patientendaten" data-private></label>
+    <textarea id="report" readonly style="margin-top:12px" aria-label="Bericht" data-private></textarea>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
       <button class="btn" id="copy">Bericht kopieren</button>
       <button class="btn ghost" id="save">Speichern</button>
@@ -342,363 +352,303 @@ h2.step .help,.hh .help,.num b .help{margin-left:auto}
 #helpBody p,#helpBody li{margin:8px 0}#helpBody ul,#helpBody ol{padding-left:20px}
 </style>
 <footer class="foot"><button type="button" class="linkbtn" data-log id="verInfo">Version</button> · <a href="https://github.com/carstenwinter77/seqora" target="_blank" rel="noopener">Quelltext auf GitHub</a></footer>
-<button class="mbar" id="mbar" aria-label="Zum Ergebnis"><span class="s" id="m-s">0</span><span class="c" id="m-c">VUS</span><span class="m">Details ↑</span></button>
+<button class="mbar" id="mbar" aria-label="Zum Ergebnis"><span class="s" id="m-s" data-private>–</span><span class="c" id="m-c" data-private>Ausstehend</span><span class="m">Details ↑</span></button>
 
+<script src="engine.js"></script>
 <script>
 {
+const E=window.SeqoraEngine;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LV={VS:'sehr stark',S:'stark',M:'moderat',P:'unterstützend',SA:'alleinstehend'};
-const PTS={VS:8,S:4,M:2,P:1};
-const MISS='missense_variant',LOF=['stop_gained','frameshift_variant','splice_donor_variant','splice_acceptor_variant','start_lost'];
-const INFR=['inframe_deletion','inframe_insertion','stop_lost'];
-const CSQ=[['missense_variant','Missense'],['stop_gained','Stop (Nonsense)'],['frameshift_variant','Frameshift'],['splice_donor_variant','Spleißstelle ±1/2'],['synonymous_variant','Synonym'],['inframe_deletion','In-frame Indel'],['start_lost','Start-Verlust'],['stop_lost','Stop-Verlust'],['intron_variant','Intronisch'],['other','Sonstige']];
-const INH=[['AD','dominant'],['AR','rezessiv'],['XL','X-chromosomal'],['U','unbekannt']];
-// Fragen statt Kürzel. rel(d): Frage passt zur Variante
-const TOPICS=[
- ['Häufigkeit in der Bevölkerung',[
-  ['BA1','B','SA','Häufiger als der BA1-Grenzwert (standard 5 %) in einer Population?'],
-  ['BS1','B','S','Häufiger, als für die Erkrankung zu erwarten wäre?'],
-  ['PM2','P','P','Fehlt sie in gnomAD oder ist sie extrem selten?'],
-  ['BS2','B','S','Bei gesunden Erwachsenen gefunden, passend zum Erbgang?']]],
- ['Art der Variante und Vorhersage',[
-  ['PVS1','P','VS','Führt sie zum Funktionsverlust – und ist Funktionsverlust der Krankheitsmechanismus?',d=>LOF.includes(d.csq)],
-  ['PM4','P','M','Ändert sie die Proteinlänge außerhalb einer Repeat-Region?',d=>INFR.includes(d.csq)],
-  ['BP3','B','P','In-frame-Änderung in einer Repeat-Region ohne bekannte Funktion?',d=>INFR.includes(d.csq)],
-  ['PP3','P','P','Sagen Vorhersageprogramme einen schädlichen Effekt voraus?'],
-  ['BP4','B','P','Sagen Vorhersageprogramme keinen Effekt voraus?'],
-  ['BP7','B','P','Synonym oder intronisch, ohne Spleißeffekt und nicht hoch konserviert?',d=>['synonymous_variant','intron_variant'].includes(d.csq)],
-  ['PP2','P','P','Missense in einem Gen, in dem Missense typischerweise krank macht?',d=>d.csq===MISS],
-  ['BP1','B','P','Missense in einem Gen, in dem fast nur verkürzende Varianten krank machen?',d=>d.csq===MISS]]],
- ['Bekannte Varianten und Region',[
-  ['PS1','P','S','Ist derselbe Aminosäureaustausch schon als pathogen bekannt?',d=>d.csq===MISS],
-  ['PM5','P','M','Ist an derselben Position ein anderer pathogener Missense bekannt?',d=>d.csq===MISS],
-  ['PM1','P','M','Liegt sie in einem Hotspot oder einer kritischen Domäne ohne benigne Varianten?']]],
- ['Patient und Familie',[
-  ['PS2','P','S','De novo, mit bestätigter Elternschaft?'],
-  ['PM6','P','M','De novo, aber Elternschaft nicht bestätigt?'],
-  ['PM3','P','M','In trans mit einer pathogenen Variante (rezessiv)?',d=>d.inh!=='AD'],
-  ['BP2','B','P','Zusammen mit einer pathogenen Variante gefunden (trans bei dominant oder cis)?'],
-  ['PP1','P','P','Segregiert sie mit der Erkrankung in der Familie?'],
-  ['BS4','B','S','Fehlt sie bei betroffenen Familienmitgliedern?'],
-  ['PP4','P','P','Passt der Phänotyp sehr spezifisch zu dieser Genkrankheit?'],
-  ['BP5','B','P','Hat der Fall eine andere molekulare Ursache?'],
-  ['PS4','P','S','Bei Betroffenen deutlich häufiger als bei Gesunden?']]],
- ['Funktionsstudien',[
-  ['PS3','P','S','Zeigen gut etablierte Funktionsstudien einen schädlichen Effekt?'],
-  ['BS3','B','S','Zeigen gut etablierte Funktionsstudien keinen Effekt?']]]
-];
-const CRIT=TOPICS.flatMap(([,qs])=>qs.map(([id,side,def,text,rel])=>({id,side,def,text,rel:rel||(()=>true)})));
-const C=id=>CRIT.find(c=>c.id===id);
-let auto={},man={},lastData={},showAll=false;
-const state={inh:'AD',csq:'',absent:false};
+const {LV,PTS,CSQ,INH,TOPICS,C,fmt}=E;
 
-function num(id){const v=$(id).value.trim().replace(',','.');return v===''||isNaN(+v)?null:+v}
-function data(){return{gene:$('d-gene').value.trim(),hgvs:$('d-hgvs').value.trim(),prot:$('d-prot').value.trim(),csq:state.csq,af:state.absent?0:num('d-af'),faf:state.absent?null:num('d-faf'),ac:state.absent?0:null,hom:num('d-hom'),revel:num('d-revel'),am:num('d-am'),sai:num('d-sai'),clinvar:$('d-clinvar').value.trim(),inh:state.inh,bs1:num('bs1')??0.001,ba1:num('ba1')??0.05}}
-const fmt=v=>v==null?'–':(v===0?'0':v<0.001?v.toExponential(2):String(+v.toPrecision(3)));
-
-// ---------- Eingabe verstehen ----------
-const AA='Ala|Arg|Asn|Asp|Cys|Gln|Glu|Gly|His|Ile|Leu|Lys|Met|Phe|Pro|Ser|Thr|Trp|Tyr|Val';
-function parseVcf(q){const m=q.trim().replace(/^chr/i,'').match(/^([0-9]{1,2}|X|Y|M)[:\-\s_]+(?:g\.)?(\d+)[:\-\s_]*([ACGT]+)\s*[>\-\/\s_]\s*([ACGT]+)$/i);return m?{chr:m[1].toUpperCase(),pos:+m[2],ref:m[3].toUpperCase(),alt:m[4].toUpperCase()}:null}
-function parseHgvs(q){
-  const r={};const g=q.match(/\(([A-Z0-9-]+)\)/)||q.match(/^([A-Z][A-Z0-9-]+):[cpgn]\./);if(g&&!/^NM_|^NC_|^ENST/.test(g[1]))r.gene=g[1];
-  const c=q.match(/c\.[^\s,;)]+/);if(c)r.c=c[0];
-  const p=q.match(/p\.\(?[^\s,;]+/);if(p)r.p=p[0].replace(/[()]/g,'');
-  const P=r.p||'',Cc=r.c||'';
-  if(/fs/i.test(P)||(/(del|dup|ins)/.test(Cc)&&!P&&/fs/.test(q)))r.csq='frameshift_variant';
-  else if(/(Ter|\*|X)$/.test(P)||/(Ter|\*)\d*$/.test(P))r.csq=/^p\.Ter|^p\.\*/.test(P)?'stop_lost':'stop_gained';
-  else if(/^p\.Met1/.test(P))r.csq='start_lost';
-  else if(/=/.test(P))r.csq='synonymous_variant';
-  else if(new RegExp(`^p\\.(${AA})\\d+(${AA})$`).test(P))r.csq=MISS;
-  else if(/^p\.[A-Z]\d+[A-Z]$/.test(P))r.csq=MISS;
-  else if(/del|ins|dup/.test(P))r.csq='inframe_deletion';
-  else if(/c\.-?\d+[+-][12][ACGT]|c\.-?\d+[+-][12](del|dup|ins)/.test(Cc))r.csq='splice_donor_variant';
-  else if(/c\.-?\d+[+-]\d+/.test(Cc))r.csq='intron_variant';
-  return r;
+// ---------- Zustand ----------
+// Genau ein Fall ist aktiv. Jede Änderung der Eingabe, „Neue Variante“, Beispiel, Testvariante oder
+// Öffnen aus dem Verlauf erzeugt einen neuen Fall; laufende Abrufe des alten Falls werden abgebrochen
+// und ihre Antworten verworfen.
+let rev=0,fall=E.neuerFall('',rev),laden=null,showAll=false,letzte=null;
+window.seqoraFall=()=>fall; // für Tests und die Oberfläche
+function neuerFall(input,keepKontext){
+  if(laden){laden.ctl.abort();laden=null}
+  const alt=fall;fall=E.neuerFall(input,++rev);
+  if(keepKontext)fall.kontext={...alt.kontext};
+  ladeKnopf(false);$('status').innerHTML='';
+  return fall;
 }
+function hatInhalt(f){return f.status==='bestaetigt'||f.modus==='beispiel'||Object.values(f.werte).some(w=>w.src!=='eingabe')||Object.keys(f.entscheidungen).length||f.notiz||f.kontext.erkrankung||f.kontext.inh||f.grenzen.bs1.v!==null||f.grenzen.ba1.src!=='standard'||Object.values(f.src).some(s=>s.status!=='offen')}
+
+// Feld ↔ Wert
+const FELD={'d-gene':'gene','d-hgvs':'hgvsc','d-prot':'hgvsp','d-af':'af','d-faf':'faf','d-hom':'hom','d-revel':'revel','d-am':'am','d-sai':'sai'};
+const ANTEIL=['af','faf','revel','am','sai'];
+function liesFeld(id){
+  const k=FELD[id],raw=$(id).value.trim(),el=$(id);el.removeAttribute('aria-invalid');el.title='';
+  if(raw===''){delete fall.werte[k];return}
+  if(['gene','hgvsc','hgvsp'].includes(k)){fall.werte[k]={v:raw,src:'manuell'};return}
+  const s=raw.replace(',','.');let v=/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)?+s:NaN,fehler='';
+  if(/%$/.test(raw))fehler='Bitte als Anteil eingeben (0,07 statt 7 %).';
+  else if(!Number.isFinite(v))fehler='Keine gültige Zahl.';
+  else if(ANTEIL.includes(k)&&(v<0||v>1))fehler='Wert muss zwischen 0 und 1 liegen.';
+  else if(k==='hom'&&(!Number.isInteger(v)||v<0))fehler='Ganze Zahl ab 0.';
+  if(fehler){el.setAttribute('aria-invalid','true');el.title=fehler;delete fall.werte[k];return}
+  fall.werte[k]={v,src:'manuell'};
+  if(k==='af'||k==='faf'){if(fall.src.gnomad.status!=='offen')fall.src.gnomad={...fall.src.gnomad,manuellGeaendert:true}}
+}
+function zeigeFall(){
+  // Anzeige gerundet (4 signifikante Stellen); gerechnet wird mit dem ungerundeten Wert
+  for(const[id,k]of Object.entries(FELD)){const w=fall.werte[k];$(id).value=w?(typeof w.v==='number'&&w.src!=='manuell'?+w.v.toPrecision(4):w.v):'';$(id).removeAttribute('aria-invalid');
+    $(id).readOnly=fall.status==='bestaetigt'&&['gene','hgvsc','hgvsp'].includes(k)}
+  $('q').value=fall.input;$('note').value=fall.notiz||'';$('d-dis').value=fall.kontext.erkrankung||'';
+  $('ba1').value=fall.grenzen.ba1.v??'';$('bs1').value=fall.grenzen.bs1.v??'';
+  zeigeClinvar();chips();
+}
+function zeigeClinvar(){const c=fall.src.clinvar;$('d-clinvar').value=c&&c.eintraege&&c.eintraege.length?c.eintraege.map(x=>`${x.einstufung} (${x.rsid})`).join('; '):(c&&c.status!=='offen'?c.hinweis:'')}
+function chips(){
+  const csq=fall.werte.csq?.v||'';
+  chipRow($('csqChips'),CSQ,csq,x=>{if(csq===x)delete fall.werte.csq;else fall.werte.csq={v:x,src:'manuell'};update()});
+  chipRow($('inhChips'),INH,fall.kontext.inh,x=>{fall.kontext.inh=fall.kontext.inh===x?'':x;update()});
+  const gn=fall.src.gnomad;$('absent').setAttribute('aria-pressed',String(gn.status==='nicht_gefunden'||fall.werte.af?.v===0));
+}
+function chipRow(el,list,cur,onPick){el.innerHTML=list.map(([v,t])=>`<button class="chip" data-v="${v}" aria-pressed="${v===cur}">${esc(t)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('[data-v]');if(b)onPick(b.dataset.v)}}
+
+// ---------- Eingabe ----------
 function onQuery(){
-  const q=$('q').value.trim();const v=parseVcf(q);let msg='';
+  const q=$('q').value.trim();
+  if(q!==fall.input){
+    const hatte=hatInhalt(fall)&&fall.input;
+    neuerFall(q,!fall.input);
+    if(hatte)st('Eingabe geändert: Werte, Antworten und Grenzwerte des vorherigen Falls wurden verworfen.');
+    zeigeFall();
+  }
+  let msg='';const inp=E.vepInput(q);
   if(!q)msg='';
-  else if(v)msg=`Erkannt: Position <b>chr${esc(v.chr)}:${v.pos} ${esc(v.ref)}>${esc(v.alt)}</b> (GRCh38).${state.csq?'':' Art der Variante auswählen oder Daten laden.'}`;
-  else{const h=parseHgvs(q);
-    if(h.gene&&!$('d-gene').value)$('d-gene').value=h.gene;
-    if(h.c)$('d-hgvs').value=h.c;if(h.p)$('d-prot').value=h.p;
-    if(h.csq){setCsq(h.csq);msg=`Erkannt: <b>${esc(CSQ.find(x=>x[0]===h.csq)?.[1]||h.csq)}</b>${h.gene?` in <b>${esc(h.gene)}</b>`:''}. Falls falsch, unten ändern.`}
-    else if(state.csq)msg=`Art der Variante: <b>${esc(CSQ.find(x=>x[0]===state.csq)?.[1]||state.csq)}</b>${$('d-gene').value?` in <b>${esc($('d-gene').value)}</b>`:''}. Falls falsch, unten ändern.`;
-    else msg='Art der Variante noch nicht bestimmt – Daten laden oder unten auswählen.'}
+  else if(inp?.kind==='fehler')msg=`<span style="color:var(--pat)">${esc(inp.fehler)}</span>`;
+  else if(inp?.kind==='region'){const v=inp.v;msg=`Erkannt: Position <b>chr${esc(v.chr)}:${v.pos} ${esc(v.ref)}>${esc(v.alt)}</b> (GRCh38). Zur Bestätigung „Daten automatisch laden“.`}
+  else{const h=E.parseHgvs(q);
+    if(h.csqHinweis&&!fall.werte.csq){fall.werte.csq={v:h.csqHinweis,src:'eingabe'};fall.werte.csqHinweis={v:h.csqHinweis,src:'eingabe'};chips()}
+    msg=`Erkannt: ${inp?.kind==='id'?'rsID':'HGVS'}${h.csqHinweis?` – laut Eingabe <b>${esc(E.csqName(h.csqHinweis))}</b> (unbestätigt)`:''}. Zur Bestätigung „Daten automatisch laden“.`}
+  if(fall.identitaet)msg='';
   $('detected').innerHTML=msg;update();
 }
 
-// ---------- Regeln (Vorschläge aus den Daten) ----------
-function rules(d){
-  const a={};
-  // BA1/BS1 nach ClinGen mit der Filter-Allelfrequenz (FAF95, grpmax), sonst mit der höchsten Gruppenfrequenz
-  const f=d.faf!=null?d.faf:d.af,fl=d.faf!=null?'FAF95':'Häufigkeit';
-  if(f!=null&&f>d.ba1)a.BA1={lvl:'SA',why:`${fl} ${fmt(f)} > ${d.ba1}`};
-  else if(f!=null&&f>d.bs1)a.BS1={lvl:'S',why:`${fl} ${fmt(f)} > ${d.bs1} (Grenzwert krankheitsspezifisch anpassen)`};
-  else if(d.af===0)a.PM2={lvl:'P',why:'fehlt in gnomAD (ClinGen: nur unterstützend)'};
-  else if(d.inh==='AR'&&d.af!=null&&d.af<=0.0001)a.PM2={lvl:'P',why:`rezessiv, Häufigkeit ${fmt(d.af)} sehr gering`};
-  if(d.inh==='AD'&&d.hom>0&&!a.BA1&&!a.BS1)a.BS2={lvl:'S',why:`${d.hom} Homozygote in gnomAD – Penetranz prüfen`};
-  const lof=LOF.includes(d.csq);
-  if(lof)a.PVS1={lvl:'VS',why:'Nullvariante – Mechanismus und NMD nach PVS1-Entscheidungsbaum prüfen, ggf. abschwächen'};
-  if(INFR.includes(d.csq))a.PM4={lvl:'M',why:'Proteinlänge verändert – Repeat-Region ausschließen'};
-  let pp3=null,bp4=null;
-  if(d.csq===MISS&&d.revel!=null){const r=d.revel;
-    if(r>=0.932)pp3={lvl:'S',why:`REVEL ${r} ≥ 0,932`};else if(r>=0.773)pp3={lvl:'M',why:`REVEL ${r} ≥ 0,773`};else if(r>=0.644)pp3={lvl:'P',why:`REVEL ${r} ≥ 0,644`};
-    else if(r<=0.016)bp4={lvl:'S',why:`REVEL ${r} ≤ 0,016`};else if(r<=0.183)bp4={lvl:'M',why:`REVEL ${r} ≤ 0,183`};else if(r<=0.290)bp4={lvl:'P',why:`REVEL ${r} ≤ 0,290`};
-    else a._ind=`REVEL ${r} liegt zwischen 0,29 und 0,644 – weder PP3 noch BP4.`}
-  if(d.sai!=null&&!lof){
-    if(d.sai>=0.2){if(pp3)pp3.why+=`; SpliceAI ${d.sai}`;else pp3={lvl:'P',why:`SpliceAI ${d.sai} ≥ 0,2 (Spleißeffekt)`};bp4=null}
-    else if(d.sai<=0.1){
-      if(['synonymous_variant','intron_variant'].includes(d.csq))a.BP7={lvl:'P',why:`SpliceAI ${d.sai} ≤ 0,1 – Konservierung prüfen`};
-      else if(bp4)bp4.why+=`; SpliceAI ${d.sai} ≤ 0,1`;
-      else if(d.csq&&d.csq!==MISS&&!INFR.includes(d.csq))bp4={lvl:'P',why:`SpliceAI ${d.sai} ≤ 0,1`};}
-  }
-  if(pp3)a.PP3=pp3;if(bp4)a.BP4=bp4;
-  return a;
-}
-function effective(){const e={};for(const c of CRIT){const m=man[c.id];const v=m!==undefined?m:(auto[c.id]?.lvl||'');if(v&&v!=='off')e[c.id]=v}return e}
-function score(e){
-  let p=0;const notes=[];
-  for(const[id,l]of Object.entries(e)){if(l==='SA')continue;p+=(C(id).side==='P'?1:-1)*(PTS[l]||0)}
-  if(e.PP3&&e.PM1){const s=PTS[e.PP3]+PTS[e.PM1];if(s>4){p-=s-4;notes.push('PP3 + PM1 zusammen auf 4 Punkte begrenzt (Pejaver 2022).')}}
-  if(e.PVS1&&e.PP3)notes.push('PVS1 und PP3 nicht für denselben Effekt doppelt werten.');
-  if(e.PVS1&&e.PM4)notes.push('PVS1 und PM4 schließen sich aus.');
-  if(e.PS2&&e.PM6)notes.push('PS2 und PM6 nicht gleichzeitig für denselben Fall.');
-  const ba1=!!e.BA1;
-  let cls=ba1?'Benigne':p>=10?'Pathogen':p>=6?'Wahrscheinlich pathogen':p>=0?'VUS':p>=-6?'Wahrscheinlich benigne':'Benigne';
-  if(ba1)notes.push('BA1 gilt allein: benigne, außer das Gen steht auf der ClinGen-Ausnahmeliste.');
-  return{p,cls,notes,ba1};
-}
-function rules2015(e){
-  const n={VS:0,S:0,M:0,P:0},b={SA:0,S:0,P:0};
-  for(const[id,l]of Object.entries(e)){if(C(id).side==='P')n[l]++;else if(l==='SA')b.SA++;else if(l==='S'||l==='VS')b.S++;else b.P++}
-  let pat=null;
-  if(n.VS>=1&&(n.S>=1||n.M>=2||(n.M===1&&n.P===1)||n.P>=2))pat='Pathogen';
-  else if(n.S>=2)pat='Pathogen';
-  else if(n.S===1&&(n.M>=3||(n.M===2&&n.P>=2)||(n.M===1&&n.P>=4)))pat='Pathogen';
-  else if((n.VS===1&&n.M===1)||(n.S===1&&n.M>=1)||(n.S===1&&n.P>=2)||n.M>=3||(n.M===2&&n.P>=2)||(n.M===1&&n.P>=4))pat='Wahrscheinlich pathogen';
-  let ben=null;if(b.SA>=1||b.S>=2)ben='Benigne';else if((b.S===1&&b.P>=1)||b.P>=2)ben='Wahrscheinlich benigne';
-  return pat&&ben?'VUS (widersprüchlich)':pat||ben||'VUS';
-}
-
 // ---------- Darstellung ----------
-function chipRow(el,list,cur,onPick){el.innerHTML=list.map(([v,t])=>`<button class="chip" data-v="${v}" aria-pressed="${v===cur}">${esc(t)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('[data-v]');if(b)onPick(b.dataset.v)}}
-function setCsq(v){state.csq=v;chipRow($('csqChips'),CSQ,state.csq,x=>{setCsq(state.csq===x?'':x);update()})}
-function setInh(v){state.inh=v;chipRow($('inhChips'),INH,state.inh,x=>{setInh(x);update()})}
-
-function renderCrits(){
-  const d=data();let h='',hidden=0;
-  if(auto._ind)h+=`<p class="hint" style="margin-top:12px">${esc(auto._ind)}</p>`;
+function renderCrits(b){
+  const d=E.sicht(fall);let h='',hidden=0;
+  const beo={};for(const o of b.beobachtungen)(beo[o.id]=beo[o.id]||[]).push(o.text);
+  if(beo.Art)h+=`<p class="hint" style="margin-top:12px">${beo.Art.map(esc).join('<br>')}</p>`;
   let ti=0;for(const[title,qs]of TOPICS){
     let rows='';
-    for(const[id]of qs){const c=C(id),a=auto[id],m=man[id],cur=m!==undefined?m:(a?.lvl||'off'),on=cur!=='off';
-      const fits=c.rel(d)||on;if(!fits)hidden++;
-      const opts=c.id==='BA1'?['SA']:c.side==='P'?['P','M','S','VS']:['P','M','S'];
-      const yes=opts.map(o=>`<button class="chip y" data-id="${id}" data-l="${o}" aria-pressed="${cur===o}">${o==='SA'?'Ja':'Ja, '+LV[o]}</button>`).join('');
+    for(const[id]of qs){const c=C(id),a=b.vorschlaege[id],m=fall.entscheidungen[id],cur=m?m.lvl:(a?.lvl||'off'),on=cur!=='off';
+      const fits=c.rel(d)||on||!!beo[id];if(!fits)hidden++;
+      const yes=E.staerken(id).map(o=>`<button class="chip y" data-id="${id}" data-l="${o}" aria-pressed="${cur===o}">${o==='SA'?'Ja':'Ja, '+LV[o]}</button>`).join('');
       let why='';
-      if(a)why=`<b>Aus den Daten:</b> ${esc(a.why)}`;
-      if(m!==undefined&&a)why+=` · <button class="chip" style="min-height:28px;font-size:13px" data-undo="${id}">Vorschlag wiederherstellen</button>`;
-      rows+=`<div class="q ${c.side}${on?' on':''}${fits||showAll?'':' qhide'}"><div class="qt"><p>${esc(c.text)}</p><span class="code">${id}</span></div><div class="ans"><button class="chip" data-id="${id}" data-l="off" aria-pressed="${!on}">Nein</button>${yes}</div>${why?`<div class="why">${why}</div>`:''}</div>`;
+      if(a&&!m)why=`<b>Vorschlag aus den Daten:</b> ${esc(a.why)}`;
+      else if(a&&m)why=`<b>Manuell entschieden.</b> Vorschlag aus den Daten wäre: ${esc(LV[a.lvl])} – ${esc(a.why)} · <button class="chip" style="min-height:28px;font-size:13px" data-undo="${id}">Vorschlag wiederherstellen</button>`;
+      else if(m)why=`<b>Manuell entschieden.</b>`;
+      if(beo[id])why+=(why?'<br>':'')+beo[id].map(t=>`<span class="obs">Hinweis (nicht gewertet): ${esc(t)}</span>`).join('<br>');
+      rows+=`<div class="q ${c.side}${on?' on':''}${fits||showAll?'':' qhide'}"><div class="qt"><p>${esc(id==='BA1'?`Häufiger als der BA1-Grenzwert (${fall.grenzen.ba1.v}) in einer Population?`:c.text)}</p><span class="code">${id}</span></div><div class="ans"><button class="chip" data-id="${id}" data-l="off" aria-pressed="${!on&&!!m}">Nein</button>${yes}</div>${why?`<div class="why">${why}</div>`:''}</div>`;
     }
     h+=`<div class="topic"><h3 class="hh">${esc(title)}${helpBtn('t'+ti++,title)}</h3>${rows}</div>`;
   }
   $('crits').innerHTML=h;
   $('toggleAll').style.display=hidden?'':'none';
-  $('toggleAll').textContent=showAll?'Nicht passende Fragen ausblenden':`${hidden} nicht passende Fragen zeigen`;
+  $('toggleAll').textContent=showAll?'Weitere Kriterien ausblenden':`${hidden} weitere Kriterien zeigen`;
 }
-function renderResult(){
-  const e=effective(),s=score(e),r15=rules2015(e);
-  const sc=s.ba1?'BA1':(s.p>0?'+':'')+s.p;
-  const col=/Pathogen/.test(s.cls)?'var(--pat)':/Benigne/.test(s.cls)?'var(--ben)':'var(--vus)';
-  for(const[i,t]of[['score',sc],['cls',s.cls],['m-s',sc],['m-c',s.cls]]){$(i).textContent=t;$(i).style.color=col}
-  const x=s.ba1?-10:Math.max(-10,Math.min(12,s.p));$('pin').style.left=((x+10)/22*100)+'%';
-  $('used').innerHTML=Object.entries(e).map(([id,l])=>{const c=C(id);const suf=l===c.def||l==='SA'?'':'_'+{VS:'VeryStrong',S:'Strong',M:'Moderate',P:'Supporting'}[l];return`<span class="${c.side}">${id}${suf}</span>`}).join('')||'<span class="hint" style="border:0;padding:0">Noch keine Kriterien – Fragen beantworten.</span>';
-  $('warn').innerHTML=s.notes.map(esc).join('<br>');
-  $('c-pts').textContent=s.cls+(s.ba1?'':` (${sc})`);$('c-2015').textContent=r15;
-  report(e,s,r15);
-}
-function report(e,s,r15){
-  const d=data(),L=[
-    'Seqora – ACMG/AMP-Klassifizierung',`Datum: ${new Date().toLocaleDateString('de-DE')}`,
-    `Variante: ${$('q').value.trim()||'–'}`,
-    `Gen: ${d.gene||'–'}  c.: ${d.hgvs||'–'}  p.: ${d.prot||'–'}`,
-    `Art: ${CSQ.find(x=>x[0]===d.csq)?.[1]||'–'}  Erbgang: ${INH.find(x=>x[0]===d.inh)[1]}`,
-    `gnomAD v4${lastData.q===$('q').value.trim()&&lastData.gnomadId?' ('+lastData.gnomadId+')':''}: ${state.absent?'fehlt':'höchste Gruppenfrequenz '+fmt(d.af)+'  FAF95 '+fmt(d.faf)}  Homozygote: ${d.hom??'–'}`,
-    `REVEL: ${d.revel??'–'}  SpliceAI: ${d.sai??'–'}  AlphaMissense: ${d.am??'–'}`,
-    `ClinVar (Info): ${d.clinvar||'–'}`,'','Kriterien:'];
-  for(const[id,l]of Object.entries(e)){const c=C(id),a=auto[id];L.push(`  ${id} ${LV[l]} (${l==='SA'?'allein':(c.side==='P'?'+':'−')+PTS[l]})${a&&man[id]===undefined?' – '+a.why:man[id]!==undefined?' – manuell':''}`)}
-  L.push('',`Punkte: ${s.ba1?'BA1':s.p}  →  ${s.cls}`,`Regeln 2015: ${r15}`);
-  if(s.notes.length)L.push('Hinweise: '+s.notes.join(' '));
-  if($('note').value.trim())L.push('Notiz: '+$('note').value.trim());
-  L.push('','Grundlage: Richards 2015; Tavtigian 2020; ClinGen SVI (PM2, PVS1, PP3/BP4 nach Pejaver 2022, Spleißen nach Walker 2023).','Softwarevorschlag – fachliche Prüfung erforderlich.');
-  $('report').value=L.join('\n');
+const FARBE={P:'var(--pat)',LP:'var(--pat)',VUS:'var(--vus)',LB:'var(--ben)',B:'var(--ben)'};
+function renderResult(b){
+  const pk=b.punkte,sc=pk.ba1?'BA1':(pk.p>0?'+':'')+pk.p;
+  const aus=b.status!=='berechnet';
+  const zeige=aus?['–','Ausstehend']:[sc,b.klasse.label],col=aus?'var(--mute)':FARBE[b.klasse.id];
+  for(const[i,t]of[['score',zeige[0]],['cls',zeige[1]],['m-s',zeige[0]],['m-c',zeige[1]]]){$(i).textContent=t;$(i).style.color=col}
+  const x=pk.ba1?-10:Math.max(-10,Math.min(12,pk.p));$('pin').style.left=((x+10)/22*100)+'%';$('pin').style.opacity=aus?.25:1;
+  const id=fall.identitaet;
+  $('ident').innerHTML=fall.modus==='beispiel'?'<b>Beispiel mit fiktiven Werten</b> – kein realer Befund':id?`<b>${esc(id.gene||'')} ${esc(id.hgvsc||'')}</b> ${esc(id.hgvsp||'')}<br>${esc(id.transcript)} · ${esc(id.assembly)} · ${esc(id.alleleId)}<br>Erbgang: ${esc((INH.find(x=>x[0]===fall.kontext.inh)||[,'nicht angegeben'])[1])}${fall.kontext.erkrankung?' · '+esc(fall.kontext.erkrankung):''} · Regelwerk: ${esc(E.REGELWERK.id)} ${esc(E.REGELWERK.version)}`:fall.input?'Variante nicht bestätigt':'';
+  $('sperre').innerHTML=aus?`<b>Keine Einstufung, weil:</b><ul>${b.sperren.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>${fall.input?`<span class="hint">Vorläufige Punkte: ${esc(sc)}</span>`:''}`:'';
+  $('used').innerHTML=Object.entries(b.wirksam).map(([id,l])=>{const c=C(id);const suf=l===c.def||l==='SA'?'':'_'+{VS:'VeryStrong',S:'Strong',M:'Moderate',P:'Supporting'}[l];return`<span class="${c.side}">${id}${suf}</span>`}).join('')||'<span class="hint" style="border:0;padding:0">Noch keine Kriterien – Fragen beantworten.</span>';
+  $('konfl').innerHTML=b.konflikte.map(k=>`<div class="kf"><b>${esc(k.kriterien.join(' + '))}</b> – ${esc(k.text)}${k.art==='abhaengig'?`<label class="f"><span>Begründung, warum beide gelten</span><input data-kf="${esc(k.id)}" value="${esc(k.begruendung)}"></label>`:''}${k.geloest?' <span class="hint">begründet</span>':''}</div>`).join('');
+  $('warn').innerHTML=[...b.hinweise,...pk.korrekturen.map(k=>`${k.text}: ${k.pkt} Punkte`)].map(esc).join('<br>');
+  $('c-pts').textContent=aus?`ausstehend (vorläufig ${sc})`:`${b.klasse.label}${pk.ba1?'':` (${sc})`}`;
+  $('c-2015').textContent=b.regeln2015.label;
+  $('report').value=E.bericht(fall,b,{appVersion:VERSION});
 }
 function links(){
-  const q=$('q').value.trim(),v=(lastData.q===q&&lastData.vcf)||parseVcf(q),L=[];
-  if(v){const id=`${v.chr}-${v.pos}-${v.ref}-${v.alt}`;
-    L.push(['gnomAD',`https://gnomad.broadinstitute.org/variant/${id}?dataset=gnomad_r4`],['Franklin',`https://franklin.genoox.com/clinical-db/variant/snp/chr${id}-hg38`],['VarSome',`https://varsome.com/variant/hg38/${encodeURIComponent(id)}`])}
-  else if(q){const h=vepInput(q);const hq=h?.kind==='hgvs'?h.h:h?.kind==='id'?h.id:null;
-    L.push(['VarSome',hq?`https://varsome.com/variant/hg38/${encodeURIComponent(hq)}`:'https://varsome.com/'],['Franklin','https://franklin.genoox.com/'])}
-  const g=$('d-gene').value.trim();
-  if(q)L.push(['ClinVar',`https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent((g?g+' ':'')+($('d-prot').value.trim()||q))}`]);
+  const id=fall.identitaet,v=id?id.allele:(E.vepInput(fall.input)?.kind==='region'?E.vepInput(fall.input).v:null),L=[];
+  if(v){const s=E.alleleId(v);
+    L.push(['gnomAD',`https://gnomad.broadinstitute.org/variant/${s}?dataset=gnomad_r4`],['Franklin',`https://franklin.genoox.com/clinical-db/variant/snp/chr${s}-hg38`],['VarSome',`https://varsome.com/variant/hg38/${encodeURIComponent(s)}`]);
+    L.push(['ClinVar',`https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent(`${v.chr}[chr] AND ${v.pos}[chrpos38]`)}`])}
+  else if(fall.input){const h=E.vepInput(fall.input);const hq=h?.kind==='hgvs'?h.h:h?.kind==='id'?h.id:null;
+    if(hq)L.push(['VarSome',`https://varsome.com/variant/hg38/${encodeURIComponent(hq)}`])}
+  const g=id?.gene;
   if(g)L.push(['ClinGen',`https://search.clinicalgenome.org/kb/genes?search=${encodeURIComponent(g)}`]);
   $('links').innerHTML=L.length?'<span class="hint" style="align-self:center">Nachschlagen:</span>'+L.map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ↗</a>`).join(''):'';
 }
-function update(){auto=rules(data());renderCrits();renderResult();links()}
+function update(){const b=E.bewerten(fall);letzte=b;renderCrits(b);renderResult(b);links();chips()}
 
 // ---------- Automatischer Abruf: Ensembl VEP + gnomAD v4 ----------
-// Funktioniert, wenn die Seite über https (z. B. GitHub Pages) oder als lokale Datei geöffnet ist.
-// In der Claude-Artefakt-Ansicht sind externe Abrufe gesperrt.
-// Es wird nur die Variante übertragen, nie Patientendaten.
-function st(msg,cls){const d=document.createElement('div');d.textContent=msg;if(cls)d.className=cls;$('status').appendChild(d)}
+// Es wird nur die Variante übertragen, nie Patientendaten. Antworten werden nur übernommen,
+// wenn sie zum noch aktiven Fall gehören.
+function st(msg,cls,f){if(f&&f!==fall)return;const d=document.createElement('div');d.textContent=msg;if(cls)d.className=cls;$('status').appendChild(d)}
 const ENS='https://rest.ensembl.org',GNOMAD='https://gnomad.broadinstitute.org/api';
-async function getJson(url,opt={},tries=2){
+async function getJson(url,opt={},signal,tries=2){
   for(let i=0;i<tries;i++){
     const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);
-    try{const r=await fetch(url,{...opt,signal:ctl.signal});clearTimeout(t);
-      if(r.status===429||r.status>=500){if(i<tries-1){await new Promise(z=>setTimeout(z,1500*(i+1)));continue}}
-      const txt=await r.text();let j=null;try{j=JSON.parse(txt)}catch{}
+    const ab=()=>ctl.abort();signal?.addEventListener('abort',ab);
+    try{const r=await fetch(url,{...opt,signal:ctl.signal});
+      if((r.status===429||r.status>=500)&&i<tries-1){clearTimeout(t);await new Promise(z=>setTimeout(z,1500*(i+1)));if(signal?.aborted)throw new DOMException('abgebrochen','AbortError');continue}
+      const txt=await r.text();clearTimeout(t);let j=null;try{j=JSON.parse(txt)}catch{}
       return{status:r.status,ok:r.ok,json:j}}
-    catch(e){clearTimeout(t);if(i===tries-1)throw new Error(e.name==='AbortError'?'Zeitüberschreitung':'keine Verbindung')}
+    catch(e){clearTimeout(t);if(signal?.aborted)throw new Error('abgebrochen');if(i===tries-1)throw new Error(e.name==='AbortError'?'Zeitüberschreitung':'keine Verbindung')}
+    finally{signal?.removeEventListener('abort',ab)}
   }
 }
-// Eingabe in eine Form bringen, die VEP versteht
-function vepInput(q){
-  q=q.trim();const v=parseVcf(q);if(v)return{kind:'region',v};
-  const rs=q.match(/\brs\d+\b/i);if(rs&&!/[cgp]\./.test(q))return{kind:'id',id:rs[0].toLowerCase()};
-  const tx=q.match(/\b((?:NM|NR|NC|XM|ENST|LRG)_?[\w.]*?\d(?:\.\d+)?)(?:\([A-Za-z0-9-]+\))?:([cgn]\.[^\s,;]+)/);
-  if(tx)return{kind:'hgvs',h:`${tx[1]}:${tx[2]}`};
-  const h=parseHgvs(q),gene=h.gene||$('d-gene').value.trim();
-  if(gene&&h.c)return{kind:'hgvs',h:`${gene}:${h.c}`};
-  return null;
+const jetzt=()=>new Date().toLocaleString('de-DE');
+async function referenzNormalisieren(a0,signal){
+  const a=E.kuerze(a0);if(a.ref.length===a.alt.length)return{ok:true,allele:a};
+  const W=200,start=Math.max(1,a.pos-W);
+  if(a.pos-1<start)return E.normalisiereMitReferenz(a,'',a.pos);
+  const r=await getJson(`${ENS}/sequence/region/human/${a.chr}:${start}..${a.pos-1}:1?content-type=application/json`,{},signal);
+  if(!r.ok||typeof r.json?.seq!=='string')return{ok:false,grund:'Referenzsequenz nicht abrufbar.'};
+  return E.normalisiereMitReferenz(a,r.json.seq,start);
 }
-// Indels links ausrichten und kürzen, so wie gnomAD sie speichert
-async function normalize(v){
-  let{chr,pos,ref,alt}=v;
-  while(ref.length>1&&alt.length>1&&ref.at(-1)===alt.at(-1)){ref=ref.slice(0,-1);alt=alt.slice(0,-1)}
-  while(ref.length>1&&alt.length>1&&ref[0]===alt[0]){ref=ref.slice(1);alt=alt.slice(1);pos++}
-  if(ref.length===alt.length)return{chr,pos,ref,alt};
-  const W=200,start=Math.max(1,pos-W),r=await getJson(`${ENS}/sequence/region/human/${chr}:${start}..${pos-1}:1?content-type=application/json`);
-  if(!r.ok||!r.json?.seq)return{chr,pos,ref,alt};
-  let left=r.json.seq.toUpperCase();
-  for(let n=0;n<W*2;n++){
-    if(ref.length&&alt.length&&ref.at(-1)===alt.at(-1)){ref=ref.slice(0,-1);alt=alt.slice(0,-1);continue}
-    if(!ref.length||!alt.length){if(!left.length)break;const b=left.at(-1);left=left.slice(0,-1);ref=b+ref;alt=b+alt;pos--;continue}
-    break}
-  while(ref.length>1&&alt.length>1&&ref[0]===alt[0]){ref=ref.slice(1);alt=alt.slice(1);pos++}
-  return{chr,pos,ref,alt};
-}
-const GQ=`query($id:String,$rs:String){variant(variantId:$id,rsid:$rs,dataset:gnomad_r4){variant_id rsids
- exome{ac an homozygote_count faf95{popmax popmax_population}}
- genome{ac an homozygote_count faf95{popmax popmax_population}}
- joint{ac an homozygote_count faf95{popmax popmax_population} populations{id ac an homozygote_count}}}}`;
-async function gnomad(vars){
-  const r=await getJson(GNOMAD,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:GQ,variables:vars})});
-  if(r.json?.data?.variant)return{found:true,v:r.json.data.variant};
-  const m=r.json?.errors?.[0]?.message||'';
-  if(/not found/i.test(m))return{found:false};
-  throw new Error(m||('HTTP '+r.status));
-}
-let busy=false;
-function seq(){} // Maskottchen in der App entfernt (Wunsch Carsten)
+function ladeKnopf(an){$('load').disabled=an;$('load').textContent=an?'Lädt …':'Daten automatisch laden'}
 async function load(){
-  if(busy)return;const q=$('q').value.trim();$('status').innerHTML='';if(!q){st('Bitte zuerst eine Variante einfügen.','err');return}
-  busy=true;$('load').disabled=true;$('load').textContent='Lädt …';seq('denkt');
-  try{await loadInner(q)}finally{busy=false;$('load').disabled=false;$('load').textContent='Daten automatisch laden';seq($('q').value.trim()?'zeigt-ergebnis':'begruesst')}
+  if(fall.modus==='beispiel'){const q=fall.input;neuerFall(q);zeigeFall();st('Beispiel verlassen: neuer Fall mit echten Daten.')}
+  const f=fall;
+  if(!f.input){$('status').innerHTML='';st('Bitte zuerst eine Variante einfügen.','err');return}
+  if(laden&&laden.f===f)return;
+  if(laden)laden.ctl.abort();
+  const ctl=new AbortController();laden={f,ctl};ladeKnopf(true);$('status').innerHTML='';
+  try{await ladeFall(f,ctl.signal)}
+  catch(e){if(f===fall&&!ctl.signal.aborted)st('Abruf abgebrochen: '+e.message,'err',f)}
+  finally{if(laden&&laden.f===f){laden=null;ladeKnopf(false)}if(f===fall)update()}
 }
-async function loadInner(q){
-  lastData={q};const inp=vepInput(q);
-  const opts={REVEL:1,SpliceAI:1,AlphaMissense:1,mane:1,canonical:1,hgvs:1,vcf_string:1,af_gnomade:1,af_gnomadg:1};
-  let vep=null;
-  if(!inp)st('Schreibweise nicht erkannt. Bitte z. B. BRCA1:c.181T>G, NM_007294.4:c.181T>G, 17-43106487-A-C oder rs28897672 eingeben.','err');
-  else try{st('Ensembl VEP wird abgefragt …');
-    let r;
-    if(inp.kind==='region'){const v=inp.v;r=await getJson(`${ENS}/vep/human/region`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({variants:[`${v.chr} ${v.pos} . ${v.ref} ${v.alt} . . .`],...opts})})}
-    else if(inp.kind==='id')r=await getJson(`${ENS}/vep/human/id`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({ids:[inp.id],...opts})});
-    else r=await getJson(`${ENS}/vep/human/hgvs`,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({hgvs_notations:[inp.h],...opts})});
-    if(!r.ok||!Array.isArray(r.json)||!r.json.length)throw new Error(r.json?.error||('HTTP '+r.status));
-    vep=r.json[0];fillVep(vep);
-    const t=pickTx(vep)||{},got=[t.gene_symbol&&'Gen',($('d-revel').value)&&'REVEL',($('d-sai').value)&&'SpliceAI',($('d-am').value)&&'AlphaMissense'].filter(Boolean);
-    st(`Ensembl VEP (${t.mane_select?'MANE '+t.mane_select:t.transcript_id||'Transkript'}): ${got.join(', ')||'keine Scores'} geladen.`,'ok');
-    if(t.mane_select&&!/^ENST/.test(inp.h||'')&&inp.kind==='hgvs'&&!q.includes(t.mane_select.split('.')[0])&&/^NM_/.test(q))st('Hinweis: Eingegebenes Transkript weicht von MANE ab – Werte gelten für das MANE-Transkript.');
-    if(t.consequence_terms?.includes(MISS)&&!$('d-revel').value)st('REVEL für diese Variante nicht verfügbar.');
-  }catch(e){st(`Ensembl VEP: ${e.message}. Werte bitte eintragen oder über die Links nachschlagen.`,'err')}
-  let vcf=(inp?.kind==='region'?inp.v:null)||lastData.vcf;
-  if(!vcf){if(vep)st(/,/.test(vep.vcf_string||'')?'gnomAD: Diese rsID hat mehrere Allele – bitte die Position eingeben, z. B. 17-43082453-A-G.':'gnomAD: keine genomische Position ermittelt.','err');onQuery();return}
+async function ladeFall(f,signal){
+  const aktiv=()=>f===fall&&!signal.aborted;
+  const inp=E.vepInput(f.input);
+  if(!inp||inp.kind==='fehler'){f.src.vep={status:'fehler',hinweis:inp?.fehler||'Keine Eingabe.',zeit:jetzt()};st(f.src.vep.hinweis,'err',f);return}
+  // 1. VEP
+  st('Ensembl VEP wird abgefragt …',null,f);f.src.vep={status:'laedt'};update();
+  const opts={REVEL:1,SpliceAI:1,AlphaMissense:1,mane:1,canonical:1,hgvs:1,vcf_string:1};
+  const H={'Content-Type':'application/json',Accept:'application/json'};
+  let r;
   try{
-    st('gnomAD v4 wird abgefragt …');
-    vcf=await normalize(vcf);lastData.vcf=vcf;
-    const id=`${vcf.chr}-${vcf.pos}-${vcf.ref}-${vcf.alt}`;
-    let g=await gnomad({id});
-    if(!g.found){ // Gegenprobe über rsID, falls die Darstellung abweicht
-      const rs=[...new Set((vep?.colocated_variants||[]).map(c=>c.id).filter(x=>/^rs\d+$/.test(x)))];
-      for(const r of rs.slice(0,3)){const h=await gnomad({rs:r});if(h.found){const a=h.v.variant_id.split('-');if(a[0]===vcf.chr&&a.length===4){const len=x=>x.length;if(len(a[2])-len(a[3])===len(vcf.ref)-len(vcf.alt)){g=h;st(`gnomAD: über ${r} als ${h.v.variant_id} gefunden.`);break}}}}
+    if(inp.kind==='region'){const v=inp.v;r=await getJson(`${ENS}/vep/human/region`,{method:'POST',headers:H,body:JSON.stringify({variants:[`${v.chr} ${v.pos} . ${v.ref} ${v.alt} . . .`],...opts})},signal)}
+    else if(inp.kind==='id')r=await getJson(`${ENS}/vep/human/id`,{method:'POST',headers:H,body:JSON.stringify({ids:[inp.id],...opts})},signal);
+    else r=await getJson(`${ENS}/vep/human/hgvs`,{method:'POST',headers:H,body:JSON.stringify({hgvs_notations:[inp.h],...opts})},signal);
+  }catch(e){if(!aktiv())return;f.src.vep={status:'fehler',hinweis:e.message,zeit:jetzt()};st(`Ensembl VEP: ${e.message}. Ohne bestätigte Variante keine Einstufung.`,'err',f);return}
+  if(!aktiv())return;
+  const vep=r.ok?E.werteVepAus(r.json,inp):{status:'fehler',hinweis:(r.json&&r.json.error)||('HTTP '+r.status)};
+  f.src.vep={status:vep.status,hinweis:vep.hinweis||(vep.hinweise||[]).join(' '),zeit:jetzt(),quelle:'rest.ensembl.org'};
+  if(vep.status!=='ok'){st(`Ensembl VEP: ${vep.hinweis}`,'err',f);return}
+  // 2. Allel ausrichten (wie gnomAD) und gegen die Eingabe prüfen
+  const roh=inp.kind==='region'?inp.v:vep.allele;
+  let n;try{n=await referenzNormalisieren(roh,signal)}catch(e){if(!aktiv())return;n={ok:false,grund:e.message}}
+  if(!aktiv())return;
+  if(!n.ok){f.src.vep.status='teil';f.src.vep.hinweis=n.grund;st(`Allel nicht eindeutig: ${n.grund} Keine Einstufung möglich.`,'err',f);return}
+  if(inp.kind==='region'){
+    let n2;try{n2=await referenzNormalisieren(vep.allele,signal)}catch(e){n2={ok:false}}
+    if(!aktiv())return;
+    if(!n2.ok||E.alleleId(n2.allele)!==E.alleleId(n.allele)){f.src.vep.status='fehler';f.src.vep.hinweis='VEP-Antwort gehört zu einem anderen Allel.';st('Ensembl VEP: Antwort passt nicht zum eingegebenen Allel – nicht übernommen.','err',f);return}
+  }
+  const allele=n.allele,aid=E.alleleId(allele);
+  f.identitaet={assembly:'GRCh38',allele,alleleId:aid,transcript:vep.transcript,ensembl:vep.ensembl,gene:vep.gene,hgvsc:vep.hgvsc,hgvsp:vep.hgvsp,csq:vep.csq};
+  f.status='bestaetigt';
+  const W=(k,v)=>{if(v!==null&&v!==undefined&&v!=='')f.werte[k]={v,src:'vep'};else delete f.werte[k]};
+  W('gene',vep.gene);W('hgvsc',vep.hgvsc);W('hgvsp',vep.hgvsp);W('csq',vep.csq);W('revel',vep.revel);W('sai',vep.sai);W('am',vep.am);
+  f.src.clinvar={...vep.clinvar,zeit:jetzt()};
+  zeigeFall();
+  st(`Ensembl VEP: ${aid} · ${vep.transcript}${vep.mane?' (MANE Select)':''} · ${E.csqName(vep.csq)} · ${['REVEL','SpliceAI','AlphaMissense'].filter((x,i)=>[vep.revel,vep.sai,vep.am][i]!==null).join(', ')||'keine Scores'}.`,'ok',f);
+  for(const h of vep.hinweise)st('Hinweis: '+h,null,f);
+  update();
+  // 3. gnomAD für genau dieses Allel
+  st('gnomAD v4 wird abgefragt …',null,f);f.src.gnomad={status:'laedt'};
+  const GQ=`query($id:String,$rs:String){variant(variantId:$id,rsid:$rs,dataset:gnomad_r4){variant_id rsids
+ joint{ac an homozygote_count faf95{popmax popmax_population} populations{id ac an homozygote_count}}}}`;
+  const gq=vars=>getJson(GNOMAD,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:GQ,variables:vars})},signal);
+  let g;
+  try{
+    g=E.werteGnomadAus(await gq({id:aid}),aid);
+    if(!aktiv())return;
+    if(g.status==='nicht_gefunden'){ // Gegenprobe über rsID: nur übernehmen, wenn das gelieferte Allel nach Ausrichtung identisch ist
+      const rs=[...new Set((r.json[0].colocated_variants||[]).map(c=>c.id).filter(x=>/^rs\d+$/.test(x)))];
+      for(const x of rs.slice(0,3)){
+        const res=await gq({rs:x});if(!aktiv())return;
+        const vid=res.json?.data?.variant?.variant_id;const a2=E.parseAlleleId(vid);
+        if(!a2||a2.chr!==allele.chr)continue;
+        const n3=await referenzNormalisieren(a2,signal);if(!aktiv())return;
+        if(n3.ok&&E.alleleId(n3.allele)===aid){const g2=E.werteGnomadAus(res,vid);if(g2.status==='ok'||g2.status==='teil'){g=g2;st(`gnomAD: über ${x} als ${vid} gefunden (gleiches Allel).`,null,f);break}}
+      }
     }
-    if(!g.found){setAbsent(true);$('d-faf').value='';$('d-hom').value='';st(`gnomAD v4: ${id} nicht gefunden → „fehlt in gnomAD“ gesetzt. Abdeckung der Region im gnomAD-Browser prüfen.`,'ok')}
-    else fillGnomad(g.v);
-  }catch(e){st(`gnomAD: ${e.message}.`,'err');if(vep)fillVepFreq(vep)}
-  onQuery();
+    if(g.status==='nicht_gefunden'){
+      const cq=`{region(chrom:"${allele.chr}",start:${allele.pos},stop:${allele.pos+1},reference_genome:GRCh38){coverage(dataset:gnomad_r4){exome{pos mean median over_20} genome{pos mean median over_20}}}}`;
+      try{const c=await getJson(GNOMAD,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:cq})},signal);if(!aktiv())return;g.abdeckung=E.werteAbdeckungAus(c.json,allele.pos)}catch{}
+    }
+  }catch(e){if(!aktiv())return;g={status:'fehler',hinweis:'gnomAD: '+e.message}}
+  if(!aktiv())return;
+  f.src.gnomad={...g,zeit:jetzt(),quelle:'gnomad.broadinstitute.org'};
+  for(const k of['af','faf','hom'])delete f.werte[k];
+  if(g.status==='ok'||g.status==='teil'){
+    for(const k of['af','faf','hom'])if(g[k]!==null&&g[k]!==undefined)f.werte[k]={v:g[k],src:'gnomad'};
+    st(`gnomAD v4 (${g.variantId}): höchste Gruppenfrequenz ${fmt(g.af)}${g.grpmax?` (${E.GNAME[g.grpmax.id]}, ${g.grpmax.ac}/${g.grpmax.an})`:''}, FAF95 ${fmt(g.faf)}, Allele ${g.ac??'–'}/${g.an??'–'}, Homozygote ${g.hom??'–'}.${(g.hinweise||[]).length?' '+g.hinweise.join(' '):''}`,g.status==='ok'?'ok':'err',f);
+  }else if(g.status==='nicht_gefunden'){
+    const c=g.abdeckung;st(`gnomAD v4: ${aid} nicht enthalten. Abdeckung: ${c?[c.exome&&`Exom Ø ${c.exome.mean.toFixed(0)}×`,c.genome&&`Genom Ø ${c.genome.mean.toFixed(0)}×`].filter(Boolean).join(', '):'nicht abrufbar'}. PM2 bitte selbst entscheiden.`,'ok',f);
+  }else st(`${g.hinweis} Häufigkeit unbekannt – daraus folgt kein Kriterium.`,'err',f);
+  zeigeFall();
 }
-function pickTx(v){const t=v?.transcript_consequences||[];return t.find(x=>x.mane_select)||t.find(x=>x.canonical&&x.biotype==='protein_coding')||t.find(x=>x.canonical)||t[0]}
-function deep(o,re){let out=null;(function w(x){if(!x||typeof x!=='object'||out!==null)return;for(const[k,val]of Object.entries(x)){if(re.test(k)&&val!==''&&val!==null&&typeof val!=='object'&&!isNaN(+val)){out=+val;return}w(val)}})(o);return out}
-function fillVep(v){
-  const t=pickTx(v)||{};
-  if(v.vcf_string){const p=v.vcf_string.split('-');if(p.length===4)lastData.vcf={chr:p[0],pos:+p[1],ref:p[2],alt:p[3]}}
-  ['d-revel','d-am','d-sai','d-clinvar'].forEach(i=>$(i).value='');
-  if(t.gene_symbol)$('d-gene').value=t.gene_symbol;
-  if(t.hgvsc)$('d-hgvs').value=t.hgvsc.split(':')[1]||t.hgvsc;
-  if(t.hgvsp)$('d-prot').value=decodeURIComponent(t.hgvsp.split(':')[1]||t.hgvsp);
-  const terms=t.consequence_terms||[v.most_severe_consequence];
-  const map={splice_acceptor_variant:'splice_donor_variant',inframe_insertion:'inframe_deletion'};
-  const order=['stop_gained','frameshift_variant','splice_acceptor_variant','splice_donor_variant','start_lost','stop_lost','inframe_deletion','inframe_insertion',MISS,'synonymous_variant','intron_variant'];
-  const c=order.find(o=>terms.includes(o));setCsq(c?(map[c]||c):'other');
-  const rv=deep(t,/^revel(_score)?$/i);if(rv!=null)$('d-revel').value=rv;
-  const am=deep(t,/am_pathogenicity/i);if(am!=null)$('d-am').value=am;
-  const sp=t.spliceai||t.SpliceAI;if(sp)$('d-sai').value=Math.max(...['DS_AG','DS_AL','DS_DG','DS_DL'].map(k=>+sp[k]||0));
-  $('d-clinvar').value=[...new Set((v.colocated_variants||[]).flatMap(x=>x.clin_sig||[]))].join(', ');
-}
-// gnomAD-Gruppen für "grpmax" (ohne Amish, Ashkenazi, Finnen, Nahost, Sonstige – wie gnomAD selbst)
-const GRP=['afr','amr','eas','nfe','sas'];
-const GNAME={afr:'Afrikanisch',amr:'Amerikanisch/Latino',eas:'Ostasiatisch',nfe:'Europäisch (nicht finnisch)',sas:'Südasiatisch'};
-function fillGnomad(g){
-  const part=g.joint||g.exome||g.genome;let max=0,maxPop='';
-  for(const p of part.populations||[]){if(!GRP.includes(p.id)||!p.an)continue;const f=p.ac/p.an;if(f>max){max=f;maxPop=p.id}}
-  if(!part.populations){for(const x of[g.exome,g.genome])if(x&&x.an)max=Math.max(max,x.ac/x.an)}
-  const hom=part.homozygote_count??0,faf=part.faf95?.popmax;
-  setAbsent(false);$('d-af').value=+max.toPrecision(4);$('d-hom').value=hom;$('d-faf').value=faf!=null?+(+faf).toPrecision(4):'';
-  lastData.gnomadId=g.variant_id;
-  st(`gnomAD v4 (${g.variant_id}, Exome+Genome): höchste Gruppenfrequenz ${fmt(max)}${maxPop?' ('+GNAME[maxPop]+')':''}, FAF95 ${faf!=null?fmt(+faf):'–'}, Allele ${part.ac}/${part.an}, Homozygote ${hom}.`,'ok')}
-function fillVepFreq(v){let max=null;for(const cv of v.colocated_variants||[])for(const f of Object.values(cv.frequencies||{}))for(const[k,val]of Object.entries(f))if(/^gnomad[eg]_(afr|amr|eas|nfe|sas)$/.test(k))max=Math.max(max??0,+val);
-  if(max!=null){setAbsent(false);$('d-af').value=max;st(`Ersatzweise Häufigkeit aus VEP (ältere gnomAD-Version): ${fmt(max)}.`,'ok')}}
-function setAbsent(b){state.absent=b;$('absent').setAttribute('aria-pressed',b);if(b){$('d-af').value='';$('d-faf').value=''}$('d-af').disabled=b}
 
 // ---------- Speichern (nur dieser Browser) ----------
-const KEY='acmg-verlauf-v2';
-function getHist(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return[]}}
-function setHist(h){try{localStorage.setItem(KEY,JSON.stringify(h))}catch{}}
-function renderHist(){const h=getHist();$('hist').innerHTML=h.length?h.map((x,i)=>`<li><span><code>${esc(x.q)}</code> · ${esc(x.cls)} · ${esc(x.date)}</span><span><button data-open="${i}">öffnen</button> <button data-del="${i}">löschen</button></span></li>`).join(''):'<li class="hint">Noch nichts gespeichert.</li>'}
-const FIELDS=['q','d-gene','d-hgvs','d-prot','d-af','d-faf','d-hom','d-revel','d-am','d-sai','d-clinvar','bs1','ba1','note'];
-function snapshot(){const f={};FIELDS.forEach(i=>f[i]=$(i).value);return{f,man:{...man},state:{...state}}}
-function restore(s){FIELDS.forEach(i=>{if(s.f[i]!=null)$(i).value=s.f[i]});man={...s.man};setInh(s.state.inh);setCsq(s.state.csq);setAbsent(!!s.state.absent);update();window.scrollTo({top:0,behavior:'smooth'})}
+const KEY='seqora-verlauf-v3',KEY_ALT='acmg-verlauf-v2';
+function getHist(){let h=[];try{h=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{}
+  try{const alt=JSON.parse(localStorage.getItem(KEY_ALT)||'[]');if(alt.length&&!h.some(x=>x.migriert))h=h.concat(alt.map(migriere))}catch{}
+  return h}
+function setHist(h){try{localStorage.setItem(KEY,JSON.stringify(h));return true}catch{return false}}
+// Einträge aus Version ≤ 0.5.0: alle Werte gelten als manuell, Variante als unbestätigt
+function migriere(x){const s=x.s||{},F=s.f||{},f=E.neuerFall(F.q||x.q||'');
+  for(const[id,k]of Object.entries(FELD)){const v=F[id];if(v!=null&&v!==''){const n=+String(v).replace(',','.');f.werte[k]={v:['gene','hgvsc','hgvsp'].includes(k)?v:n,src:'manuell'}}}
+  if(s.state?.csq)f.werte.csq={v:s.state.csq,src:'manuell'};
+  for(const[id,l]of Object.entries(s.man||{}))f.entscheidungen[id]={lvl:l,why:''};
+  f.notiz=F.note||'';
+  return{q:x.q,klasse:'Entwurf (alt)',date:x.date,fall:f,migriert:true}}
+function renderHist(){const h=getHist();$('hist').innerHTML=h.length?h.map((x,i)=>`<li><span><code>${esc(x.q)}</code> · ${esc(x.klasse||x.cls)} · ${esc(x.date)}</span><span><button data-open="${i}">öffnen</button> <button data-del="${i}">löschen</button></span></li>`).join(''):'<li class="hint">Noch nichts gespeichert.</li>'}
+function oeffne(x){
+  neuerFall('');const f=JSON.parse(JSON.stringify(x.fall));f.rev=rev;fall=f;
+  zeigeFall();update();
+  st(`Gespeicherter Fall vom ${x.date}${x.engine?` (Logik ${x.engine})`:''}. Die Bewertung wurde mit der aktuellen Logik ${E.ENGINE_VERSION} neu berechnet.`);
+  if(x.bericht&&x.bericht.split('\n').slice(3).join('\n')!==$('report').value.split('\n').slice(3).join('\n'))st('Achtung: Das Ergebnis weicht vom gespeicherten Bericht ab. Der gespeicherte Bericht bleibt im Verlauf erhalten.','err');
+  window.scrollTo({top:0,behavior:'smooth'})}
 
 // ---------- Ereignisse ----------
-let tq;$('q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(onQuery,250)});
+$('q').addEventListener('input',onQuery);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
 $('load').addEventListener('click',load);
-['d-af','d-faf','d-revel','d-sai','d-hom','d-am','d-gene','d-prot','d-hgvs','bs1','ba1','d-clinvar'].forEach(i=>$(i).addEventListener('input',update));
-$('absent').addEventListener('click',()=>{setAbsent(!state.absent);update()});
-$('note').addEventListener('input',renderResult);
+Object.keys(FELD).forEach(i=>$(i).addEventListener('input',()=>{liesFeld(i);update()}));
+$('d-dis').addEventListener('input',()=>{fall.kontext.erkrankung=$('d-dis').value.trim();update()});
+$('ba1').addEventListener('input',()=>{const v=E.zahl01($('ba1').value.replace(',','.'));fall.grenzen.ba1=v===null?{v:null,src:'manuell'}:{v,src:v===E.STANDARD.ba1?'standard':'manuell'};update()});
+$('bs1').addEventListener('input',()=>{const v=E.zahl01($('bs1').value.replace(',','.'));fall.grenzen.bs1=v===null?{v:null,src:null}:{v,src:'manuell'};update()});
+$('absent').addEventListener('click',()=>{if(fall.src.gnomad.status==='nicht_gefunden')return;if(fall.werte.af?.v===0)delete fall.werte.af;else{fall.werte.af={v:0,src:'manuell'};$('d-af').value='0'}update()});
+$('note').addEventListener('input',()=>{fall.notiz=$('note').value;$('report').value=E.bericht(fall,letzte,{appVersion:VERSION})});
+$('konfl').addEventListener('input',e=>{const i=e.target.closest('[data-kf]');if(!i)return;fall.konfliktNotizen[i.dataset.kf]=i.value;const b=E.bewerten(fall);letzte=b;
+  // Eingabefeld nicht neu zeichnen (Fokus bleibt), nur Ergebnis aktualisieren
+  const keep=i.dataset.kf,pos=i.selectionStart;renderResult(b);const n=$('konfl').querySelector(`[data-kf="${keep}"]`);if(n){n.focus();n.setSelectionRange(pos,pos)}});
 $('crits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.undo){delete man[b.dataset.undo]}else if(b.dataset.id){const id=b.dataset.id,l=b.dataset.l,a=auto[id];if((a?.lvl||'off')===l)delete man[id];else man[id]=l}else return;
-  renderCrits();renderResult()});
-$('toggleAll').addEventListener('click',()=>{showAll=!showAll;renderCrits()});
+  if(b.dataset.undo){delete fall.entscheidungen[b.dataset.undo]}
+  else if(b.dataset.id){const id=b.dataset.id,l=b.dataset.l,cur=fall.entscheidungen[id];
+    if(cur&&cur.lvl===l)delete fall.entscheidungen[id];else fall.entscheidungen[id]={lvl:l,why:cur?.why||''}}
+  else return;
+  update()});
+$('toggleAll').addEventListener('click',()=>{showAll=!showAll;update()});
 $('mbar').addEventListener('click',()=>$('result').scrollIntoView({behavior:'smooth'}));
-$('reset').addEventListener('click',()=>{seq('begruesst');FIELDS.filter(i=>!['bs1','ba1'].includes(i)).forEach(i=>$(i).value='');man={};lastData={};setAbsent(false);setCsq('');setInh('AD');$('status').innerHTML='';$('detected').innerHTML='';update()});
-$('demo').addEventListener('click',()=>{$('reset').click();$('q').value='BRCA1:c.181T>G p.Cys61Gly';onQuery();$('d-revel').value=0.95;$('d-sai').value=0.02;setAbsent(true);man={PS3:'S',PM1:'M'};update();st('Beispiel mit fiktiven Werten – kein realer Befund.')});
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('report').value);$('copied').textContent='Kopiert.'}catch{$('report').select();$('copied').textContent='Markiert – bitte manuell kopieren.'}});
-$('save').addEventListener('click',()=>{const h=getHist();h.unshift({q:$('q').value.trim()||'(ohne Bezeichnung)',cls:$('cls').textContent,date:new Date().toLocaleString('de-DE'),s:snapshot()});setHist(h.slice(0,100));renderHist();$('copied').textContent='Gespeichert.'});
-$('hist').addEventListener('click',e=>{const h=getHist(),o=e.target.dataset.open,d=e.target.dataset.del;if(o!=null)restore(h[+o].s);if(d!=null){h.splice(+d,1);setHist(h);renderHist()}});
+$('reset').addEventListener('click',()=>{neuerFall('');$('detected').innerHTML='';zeigeFall();update()});
+$('demo').addEventListener('click',()=>{const f=neuerFall('BRCA1:c.181T>G p.Cys61Gly');f.modus='beispiel';f.kontext.inh='AD';
+  Object.assign(f.werte,{gene:{v:'BRCA1',src:'beispiel'},hgvsc:{v:'c.181T>G',src:'beispiel'},hgvsp:{v:'p.Cys61Gly',src:'beispiel'},csq:{v:'missense_variant',src:'beispiel'},revel:{v:0.95,src:'beispiel'},sai:{v:0.02,src:'beispiel'}});
+  f.entscheidungen={PS3:{lvl:'S',why:'fiktiv'},PM1:{lvl:'M',why:'fiktiv'}};
+  zeigeFall();$('detected').innerHTML='';update();st('Beispiel mit fiktiven Werten – kein realer Befund. „Daten automatisch laden“ beginnt einen neuen Fall mit echten Daten.')});
+$('copy').addEventListener('click',async()=>{const t=$('report').value;try{await navigator.clipboard.writeText(t);$('copied').textContent=letzte?.status==='berechnet'?'Kopiert.':'Kopiert (Entwurf ohne Einstufung).'}catch{$('report').select();$('copied').textContent='Markiert – bitte manuell kopieren.'}});
+$('save').addEventListener('click',()=>{const h=getHist();const b=letzte;
+  const e={q:fall.input||'(ohne Bezeichnung)',klasse:fall.modus==='beispiel'?'Beispiel':b.status==='berechnet'?b.klasse.label:'Entwurf',date:new Date().toLocaleString('de-DE'),fall:JSON.parse(JSON.stringify(fall)),bericht:$('report').value,engine:E.ENGINE_VERSION,app:VERSION};
+  h.unshift(e);const ok=setHist(h.slice(0,100));
+  if(ok){try{localStorage.removeItem(KEY_ALT)}catch{}}
+  renderHist();$('copied').textContent=ok?(e.klasse==='Entwurf'?'Als Entwurf gespeichert.':'Gespeichert.'):'Speichern fehlgeschlagen (Browser-Speicher voll oder gesperrt).'});
+$('hist').addEventListener('click',e=>{const h=getHist(),o=e.target.dataset.open,d=e.target.dataset.del;if(o!=null)oeffne(h[+o]);if(d!=null){h.splice(+d,1);setHist(h);try{localStorage.removeItem(KEY_ALT)}catch{}renderHist()}});
 
 const TESTS=[
  ['BRCA1:c.181T>G','BRCA1 Missense (p.Cys61Gly)','AD'],
@@ -708,16 +658,17 @@ const TESTS=[
  ['17-43045712-T-C','BRCA1 p.Tyr1853Cys (Missense)','AD'],
  ['17-43082453-A-G','BRCA1 p.Ser1436= (synonym, häufig)','AD']];
 $('tests').innerHTML=TESTS.map(([q,t],i)=>`<button class="chip" data-t="${i}">${esc(t)}</button>`).join('');
-$('tests').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const[q,,inh]=TESTS[+b.dataset.t];$('reset').click();$('q').value=q;setInh(inh);onQuery();load()});
+$('tests').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const[q,,inh]=TESTS[+b.dataset.t];const f=neuerFall(q);f.kontext.inh=inh;zeigeFall();onQuery();load()});
 // ---------- Hilfe: Fragezeichen an jedem Teil ----------
 const HELP={
 v:['Schritt 1: Variante',`<p>Eingabe der Variante. Die App versteht: Gen mit c. (<code>BRCA1:c.181T>G</code>), Transkript mit c. (<code>NM_007294.4:c.181T>G</code>), eine Position auf GRCh38 (<code>17-43106487-A-C</code>) oder eine rsID.</p>
 <p><b>„Daten automatisch laden“</b> übermittelt die eingegebene Variante an zwei öffentliche Forschungsdatenbanken und füllt die Felder in Schritt 2 automatisch aus:</p><ol>
 <li><b>Ensembl</b> (European Bioinformatics Institute, EMBL-EBI) – über den Variant Effect Predictor (rest.ensembl.org) werden Gen, HGVS-Bezeichnung und Art der Variante bestimmt, ausgewertet auf dem MANE-Select-Transkript. Zusätzlich liefert Ensembl drei Vorhersagewerte: <b>REVEL</b> schätzt, ob ein Aminosäureaustausch schädlich ist; <b>SpliceAI</b> schätzt, ob die Variante das Spleißen beeinträchtigt; <b>AlphaMissense</b> dient nur zur Information. Die ClinVar-Einstufung wird ebenfalls nur informativ angezeigt.</li>
-<li><b>gnomAD v4</b> (Broad Institute, gnomad.broadinstitute.org) – zeigt, wie häufig die Variante bei rund 807.000 Personen vorkommt (730.947 Exome und 76.215 Genome; Personen mit schweren pädiatrischen Erkrankungen sind nicht enthalten). Daraus leiten sich die Häufigkeitskriterien BA1, BS1 und PM2 ab. Indels werden vor der Abfrage links ausgerichtet, wie gnomAD sie speichert. Wird die Variante nicht gefunden, prüft die App zusätzlich die rsID, bevor sie „fehlt in gnomAD“ setzt.</li></ol>
+<li><b>gnomAD v4</b> (Broad Institute, gnomad.broadinstitute.org) – zeigt, wie häufig die Variante bei rund 807.000 Personen vorkommt (730.947 Exome und 76.215 Genome; Personen mit schweren pädiatrischen Erkrankungen sind nicht enthalten). Daraus leiten sich die Häufigkeitskriterien BA1, BS1 und PM2 ab. Indels werden vor der Abfrage links ausgerichtet, wie gnomAD sie speichert. Übernommen wird nur ein Treffer für genau dieses Allel. Wird es nicht gefunden, prüft die App die rsID und übernimmt den Treffer nur, wenn er nach Ausrichtung dasselbe Allel ist; zusätzlich wird die Abdeckung der Position abgefragt.</li></ol>
+<p><b>Bestätigung:</b> Erst nach erfolgreichem Abruf gilt die Variante als bestätigt (Allel auf GRCh38, Transkript mit Version). Ohne Bestätigung zeigt die App keine Einstufung. Jede Änderung der Eingabe beginnt einen neuen Fall; Werte und Antworten des vorherigen Falls werden verworfen, laufende Abrufe abgebrochen.</p>
 <p>Übertragen wird ausschließlich die Variante, keine Patientendaten.</p>
 <p><b>„Beispiel ansehen“</b> lädt eine Demonstrationsvariante mit fiktiven Werten. So lässt sich ohne eigene Eingabe nachvollziehen, wie Fragen, Punktewertung und Bericht zusammenwirken. Es handelt sich nicht um einen realen Befund.</p>
-<p><b>Erbgang:</b> steuert PM2 (bei rezessivem Erbgang auch sehr seltene Varianten), PM3 und den BS2-Hinweis.</p>
+<p><b>Erbgang</b> ist Pflicht (auch „unbekannt“ ist möglich). <b>Erkrankung</b> ist optional, wird aber für einen BS1-Vorschlag gebraucht. Beides bleibt im Browser.</p>
 <p>Unter „Testvarianten“ liegen öffentlich bekannte Beispiele.</p>`],
 w:['Schritt 2: Art der Variante und Werte',`<p>Hier stehen die Daten, aus denen die App ihre Vorschläge ableitet. Die Werte werden beim Laden automatisch ausgefüllt und können manuell angepasst werden.</p>
 <ul><li><b>Art der Variante</b> – aus VEP (Sequence-Ontology-Begriffe, schwerste Folge auf dem MANE-Transkript). Sie entscheidet, welche Fragen passen, z. B. PVS1 nur bei Nullvarianten.</li>
@@ -727,7 +678,7 @@ w:['Schritt 2: Art der Variante und Werte',`<p>Hier stehen die Daten, aus denen 
 gn:['gnomAD-Häufigkeit',`<p><b>Quelle:</b> gnomAD v4, Exome und Genome zusammen („joint“).</p>
 <p><b>Höchste Gruppenfrequenz (grpmax):</b> Allelfrequenz in der Gruppe, in der die Variante am häufigsten ist. Berücksichtigt werden wie bei gnomAD selbst nur afrikanisch, amerikanisch/Latino, ostasiatisch, europäisch (nicht finnisch) und südasiatisch – kleine oder besondere Gruppen (Amish, aschkenasisch, finnisch, Nahost) zählen nicht.</p>
 <p><b>FAF95</b> (unter „Weitere Angaben“): untere Grenze des 95-%-Vertrauensbereichs dieser Frequenz. ClinGen empfiehlt sie für BA1 und BS1, weil sie Zufallstreffer bei kleinen Zahlen abfängt (Whiffin et al. 2017). Die App nutzt FAF95, wenn vorhanden, sonst grpmax.</p>
-<p><b>Regeln:</b> BA1 über 5 %, BS1 über dem eingestellten Grenzwert (Standard 0,1 %), PM2 unterstützend, wenn die Variante fehlt. „Fehlt“ heißt nicht automatisch gut abgedeckt – im gnomAD-Browser die Abdeckung prüfen.</p>`],
+<p><b>Regeln:</b> BA1 wird vorgeschlagen, wenn FAF95 über 5 % liegt, die Gruppe mindestens 2.000 Allele hat und das Allel nicht auf der BA1-Ausnahmeliste steht (Ghosh et al. 2018, z. B. HFE p.Cys282Tyr). BS1 nur mit einem selbst gesetzten, krankheitsspezifischen Grenzwert. PM2 schlägt die App nie automatisch vor: Fehlt die Variante, zeigt sie das mit der Abdeckung an; die Entscheidung trifft die Fachperson. Abrufe mit Fehler oder unvollständigen Daten gelten nie als „fehlt“.</p>`],
 rv:['REVEL',`<p><b>Was:</b> Ein Vorhersagewert für Missense-Varianten von 0 (harmlos) bis 1 (schädlich). REVEL fasst 13 einzelne Programme zusammen.</p>
 <p><b>Quelle:</b> Vorberechnete Werte über das REVEL-Plugin von Ensembl VEP. Für andere Variantenarten gibt es keinen Wert.</p>
 <p><b>Schwellen nach Pejaver et al. 2022 (ClinGen):</b> PP3 unterstützend ab 0,644, moderat ab 0,773, stark ab 0,932. BP4 unterstützend bis 0,290, moderat bis 0,183, stark bis 0,016. Dazwischen gibt es kein Kriterium.</p>
@@ -736,24 +687,27 @@ sa:['SpliceAI',`<p><b>Was:</b> Ein KI-Modell, das schätzt, ob eine Variante das
 <p><b>Quelle:</b> Vorberechnete Werte über das SpliceAI-Plugin von Ensembl VEP. Bei größeren Indels fehlen sie oft.</p>
 <p><b>Regeln nach Walker et al. 2023 (ClinGen):</b> ab 0,2 PP3 (Spleißeffekt), bis 0,1 BP4 – bei synonymen oder intronischen Varianten stattdessen BP7 (Konservierung selbst prüfen). Bei Nullvarianten wird SpliceAI nicht zusätzlich gewertet.</p>`],
 f:['Schritt 3: Fragen',`<p>Jedes ACMG/AMP-Kriterium ist als Frage formuliert. Rot spricht für pathogen, Blau für benigne. Die Antwort legt die Stärke fest: unterstützend, moderat, stark oder sehr stark.</p>
-<p><b>Vorausgefüllt</b> sind nur Kriterien, die sich aus den Daten ergeben (BA1, BS1, PM2, BS2-Hinweis, PVS1, PM4, PP3, BP4, BP7) – markiert mit „Aus den Daten“ und dem Grund. Alles andere beantwortet die Fachperson, z. B. aus Literatur, ClinVar, ClinGen oder dem Befund.</p>
+<p><b>Vorausgefüllt</b> sind nur Kriterien mit belegter allgemeiner Regel: BA1 (siehe gnomAD), BS1 mit eigenem Grenzwert, PP3/BP4 aus REVEL und SpliceAI, BP7 – markiert mit „Vorschlag aus den Daten“. <b>Hinweise (nicht gewertet)</b> gibt es zu PVS1, PM2, PM4, BS2 und BS1 ohne Grenzwert: Sie zeigen, was die Daten nahelegen, zählen aber erst, wenn die Fachperson das Kriterium auswählt.</p>
+<p><b>Konflikte:</b> Widersprüchliche Paare (z. B. PP3 + BP4, PVS1 + PM4, PM2 + BA1) sperren die Einstufung, bis eines abgewählt ist. Paare, die nur mit Begründung zusammen gelten dürfen (z. B. PVS1 + PP3, PS2 + PM6), brauchen eine Begründung im Ergebnis.</p>
 <p>Jede Antwort lässt sich ändern; „Vorschlag wiederherstellen“ setzt den datenbasierten Vorschlag zurück. Fragen, die nicht zur Art der Variante passen, sind ausgeblendet und lassen sich einblenden.</p>
 <p>Grundlage: Richards et al. 2015 mit ClinGen-SVI-Ergänzungen. Genspezifische Regeln der ClinGen-Expertengremien (VCEP) gehen vor und sind noch nicht eingebaut.</p>`],
-t0:['Häufigkeit in der Bevölkerung',`<p>BA1, BS1 und PM2 werden aus gnomAD vorgeschlagen (siehe Fragezeichen bei gnomAD).</p><p><b>BS2</b> (bei gesunden Erwachsenen gefunden) schlägt die App nur als Hinweis vor, wenn gnomAD Homozygote zeigt und der Erbgang dominant ist. Penetranz und Erkrankungsalter prüft die Fachperson.</p><p>Für BA1 gibt es eine ClinGen-Ausnahmeliste häufiger, aber krankheitsrelevanter Varianten (z. B. HFE p.Cys282Tyr). Sie ist noch nicht eingebaut.</p>`],
-t1:['Art der Variante und Vorhersage',`<p><b>PVS1</b> wird bei Nullvarianten (Stop, Frameshift, ±1/2-Spleißstelle, Start-Verlust) als sehr stark vorgeschlagen. Die richtige Stärke ergibt sich aus dem PVS1-Entscheidungsbaum (Abou Tayoun et al. 2018): Ist Funktionsverlust der Mechanismus? Greift NMD? Letztes Exon? Alternative Startcodons?</p>
-<p><b>PM4/BP3</b> bei In-frame-Indels und Stop-Verlust. <b>PP3/BP4/BP7</b> aus REVEL und SpliceAI. <b>PP2/BP1</b> hängen vom Gen ab (Anteil benigner Missense) und werden manuell bewertet.</p>`],
+t0:['Häufigkeit in der Bevölkerung',`<p>BA1 und BS1 können aus gnomAD vorgeschlagen werden, PM2 erscheint nur als Hinweis (siehe Fragezeichen bei gnomAD).</p><p><b>BS2</b> (bei gesunden Erwachsenen gefunden): Homozygote in gnomAD werden nur als Hinweis gezeigt. gnomAD belegt keinen gesunden Phänotyp im relevanten Alter.</p><p>Die BA1-Ausnahmeliste (Ghosh et al. 2018, neun Allele, z. B. HFE p.Cys282Tyr) ist eingebaut: Für diese Allele wird BA1 nicht vorgeschlagen.</p>`],
+t1:['Art der Variante und Vorhersage',`<p><b>PVS1</b> wird bei Nullvarianten (Stop, Frameshift, ±1/2-Spleißstelle, Start-Verlust laut VEP) nur als Hinweis gezeigt, nicht automatisch gewertet. Eine p.-Angabe in der Eingabe bestimmt die Art der Variante nie. Die richtige Stärke ergibt sich aus dem PVS1-Entscheidungsbaum (Abou Tayoun et al. 2018): Ist Funktionsverlust der Mechanismus? Greift NMD? Letztes Exon? Alternative Startcodons?</p>
+<p><b>PM4/BP3</b> bei In-frame-Indels und Stop-Verlust (nur Hinweis). <b>PP3/BP4/BP7</b> aus REVEL und SpliceAI. <b>PP2/BP1</b> hängen vom Gen ab (Anteil benigner Missense) und werden manuell bewertet.</p>`],
 t2:['Bekannte Varianten und Region',`<p>Diese Fragen brauchen Wissen über andere Varianten im Gen – Quellen sind ClinVar, ClinGen, Literatur und Hotspot-Daten.</p><ul><li><b>PS1</b>: derselbe Aminosäureaustausch ist als pathogen bekannt (andere Nukleotidänderung).</li><li><b>PM5</b>: an derselben Position ist ein anderer pathogener Missense bekannt.</li><li><b>PM1</b>: Hotspot oder kritische Domäne ohne benigne Varianten. Mit PP3 zusammen höchstens 4 Punkte.</li></ul><p>Die App füllt diese Kriterien nicht automatisch aus.</p>`],
 t3:['Patient und Familie',`<p>Diese Angaben kommen aus dem eigenen Fall und gehen nie an externe Dienste.</p><ul><li><b>PS2/PM6</b>: de novo mit bzw. ohne bestätigte Elternschaft. Nach ClinGen SVI je nach Phänotyp und Anzahl Fälle unterschiedlich stark – nicht beide gleichzeitig.</li><li><b>PM3</b>: in trans mit einer pathogenen Variante (rezessiv), Stärke nach ClinGen-Punkten.</li><li><b>PP1/BS4</b>: Segregation in der Familie. <b>PP4</b>: sehr spezifischer Phänotyp. <b>BP2/BP5</b>: andere Ursache oder zweite Variante.</li><li><b>PS4</b>: deutlich häufiger bei Betroffenen (Fall-Kontroll-Daten, Odds Ratio).</li></ul>`],
 t4:['Funktionsstudien',`<p><b>PS3/BS3</b>: gut etablierte Funktionsstudien zeigen einen schädlichen bzw. keinen Effekt. Die Stärke hängt nach Brnich et al. 2019 (ClinGen) davon ab, wie gut der Test validiert ist (Kontrollen, Anzahl bekannter pathogener/benigner Varianten). Quellen: Literatur, MAVE-Daten.</p>`],
 r:['Ergebnis',`<p><b>Punktesystem (Tavtigian et al. 2020):</b> sehr stark 8, stark 4, moderat 2, unterstützend 1 Punkt. Pathogene Kriterien zählen plus, benigne minus.</p>
 <p><b>Klassen:</b> pathogen ab 10, wahrscheinlich pathogen 6 bis 9, VUS 0 bis 5, wahrscheinlich benigne −1 bis −6, benigne ab −7. BA1 entscheidet allein: benigne.</p>
 <p><b>Regeln 2015:</b> zum Vergleich die Kombinationsregeln aus Richards et al. 2015 (Tabelle 5). Widersprechen sich pathogene und benigne Evidenz, ergibt sich dort VUS.</p>
-<p><b>Sonderregeln:</b> PP3 + PM1 höchstens 4 Punkte, PVS1 nicht zusammen mit PP3 oder PM4 für denselben Effekt, PS2 nicht zusammen mit PM6. Darauf weist die App rot hin.</p>
+<p><b>Ausstehend:</b> Die App zeigt keine Klasse, solange die Variante nicht bestätigt ist, der Erbgang fehlt oder ein Konflikt offen ist. Die Gründe stehen darunter, die vorläufigen Punkte nur zur Orientierung.</p>
+<p><b>Sonderregeln:</b> PP3 + PM1 höchstens 4 Punkte (als Korrektur ausgewiesen). Widersprüchliche oder abhängige Kriterien sperren die Einstufung (siehe Fragen).</p>
+<p><b>Regeln 2015:</b> Erreicht eine Seite eine Klasse und hat die andere starke Evidenz (oder erreichen beide eine Klasse), lautet der Vergleich „VUS (widersprüchlich)“.</p>
 <p>Das Ergebnis ist ein Vorschlag. Die Einstufung trifft die Fachperson.</p>`],
 b:['Schritt 4: Bericht',`<p>Der Bericht fasst Variante, Daten (mit gnomAD-Variante und Quelle), alle gewählten Kriterien mit Punkten und Begründung, das Ergebnis und die Hinweise zusammen. Er aktualisiert sich bei jeder Änderung.</p>
-<p><b>Bericht kopieren</b> legt den Text in die Zwischenablage, z. B. für E-Mail oder Befundsystem. Die <b>Notiz</b> erscheint am Ende des Berichts.</p>
+<p><b>Bericht kopieren</b> legt den Text in die Zwischenablage. Ohne Einstufung beginnt er mit „ENTWURF – KEINE EINSTUFUNG“, das Beispiel mit „BEISPIEL MIT FIKTIVEN WERTEN“. Der Bericht nennt Allel, Transkript, Datenquellen mit Abrufzeit, App-, Logik- und Regelwerksversion, Herkunft jedes Werts, Vorschläge, manuelle Entscheidungen, Hinweise und Konflikte. Die <b>Notiz</b> erscheint am Ende; bitte keine Patientendaten.</p>
 <p><b>Speichern</b> legt die Bewertung im Verlauf ab – nur in diesem Browser auf diesem Gerät, nicht auf einem Server.</p>`],
-h:['Gespeichert in diesem Browser',`<p>Gespeicherte Bewertungen liegen nur im Speicher dieses Browsers (localStorage), auf keinem Server. Ein anderer Browser oder ein anderes Gerät sieht sie nicht. Wer die Browserdaten löscht, löscht auch den Verlauf.</p><p>„öffnen“ stellt alle Eingaben und Antworten wieder her, „löschen“ entfernt den Eintrag. Es werden höchstens 100 Einträge behalten.</p>`],
+h:['Gespeichert in diesem Browser',`<p>Gespeicherte Bewertungen liegen nur im Speicher dieses Browsers (localStorage), auf keinem Server. Ein anderer Browser oder ein anderes Gerät sieht sie nicht. Wer die Browserdaten löscht, löscht auch den Verlauf.</p><p>„öffnen“ stellt den Fall wieder her und berechnet ihn mit der aktuellen Logik; weicht das Ergebnis vom gespeicherten Bericht ab, erscheint ein Hinweis. Einträge aus älteren Versionen gelten als unbestätigte Entwürfe. „löschen“ entfernt den Eintrag. Es werden höchstens 100 Einträge behalten. Auf gemeinsam genutzten Rechnern den Verlauf nach Gebrauch löschen.</p>`],
 s:['Leitlinien und Schwellenwerte',`<p>Die App nutzt einen festen Regelkatalog aus den hier verlinkten Leitlinien. Die PDFs werden nicht bei jeder Bewertung neu gelesen.</p><p>Das Regelwerk ist so gebaut, dass es austauschbar bleibt – ACMG/AMP Version 4 (punktebasiert) ist angekündigt.</p>`]
 };
 const helpBtn=(k,label)=>`<button type="button" class="help" data-help="${k}" aria-label="Erklärung: ${label}" title="Erklärung">?</button>`;
@@ -782,6 +736,7 @@ applySet();
 // REGEL: Jede Änderung an der App bekommt hier oben einen neuen Eintrag (neueste zuerst)
 // und denselben Eintrag in CHANGELOG.md. Auch umgesetzte Vorschläge aus „Änderung vorschlagen“.
 const CHANGELOG=[
+ {v:'0.6.0',d:'08.12.2026',items:['Sicherere Bewertung (Prüfbericht, Teil 1): Ohne über den Datenabruf bestätigte Variante, ohne Erbgang oder bei offenem Konflikt zeigt die App keine Klasse, sondern „Ausstehend“ mit Gründen.', 'Jede Änderung der Eingabe, „Neue Variante“, Beispiel, Testvariante und Öffnen aus dem Verlauf beginnen einen neuen Fall. Alte Werte, Antworten und Grenzwerte werden verworfen, laufende Abrufe abgebrochen.', 'Daten aus gnomAD, VEP und ClinVar werden nur für genau dieses Allel übernommen. Abruffehler oder unvollständige Daten gelten nie als „fehlt in gnomAD“. Bei fehlender Variante wird die gnomAD-Abdeckung angezeigt.', 'PVS1, PM2, PM4 und BS2 werden nicht mehr automatisch gewertet, sondern als Hinweis gezeigt. Eine p.-Angabe in der Eingabe bestimmt nie die Art der Variante.', 'BA1-Ausnahmeliste (Ghosh 2018, z. B. HFE p.Cys282Tyr) eingebaut; BA1 erst ab 2.000 Allelen in der Gruppe. BS1 nur mit eigenem, krankheitsspezifischem Grenzwert.', 'Widersprüchliche Kriterien (z. B. PP3 + BP4) sperren die Einstufung; abhängige (z. B. PVS1 + PP3) brauchen eine Begründung. „Regeln 2015“ meldet widersprüchliche Evidenz als VUS.', 'Bericht mit Allel, Transkript, Datenstand, Versionen, Herkunft jedes Werts und Korrekturen; Entwurf und Beispiel deutlich gekennzeichnet. Neues Feld „Erkrankung“.', '„Änderung vorschlagen“ schickt keine Variante und keine Falldaten mehr mit, zeigt vorher eine Vorschau und speichert das Zugangswort nicht.']},
  {v:'0.5.0',d:'07.12.2026',items:['Hinweis „Was ist neu“ nach jeder Aktualisierung und vollständiges Änderungsprotokoll (Zahnrad oder Versionsnummer unten).']},
  {v:'0.4.0',d:'07.12.2026',items:['„Änderung vorschlagen“: Stelle auf der Seite markieren und einen Änderungswunsch absenden.','Ausführlichere Hilfe zu „Daten automatisch laden“ und „Beispiel ansehen“.','Schließen-Schaltfläche in Hilfe und Einstellungen oben rechts.','VarSome-Link auf das dokumentierte Format umgestellt; Franklin-Link für GRCh38 geprüft.','Maskottchen in der Ergebnisansicht entfernt.']},
  {v:'0.3.0',d:'07.12.2026',items:['Bericht dauerhaft in der rechten Spalte unter dem Ergebnis.','Fragezeichen-Hilfe an jedem Abschnitt mit Datenquellen und Grenzwerten.','Einstellungen: Darstellung Hell/Dunkel/System und Schriftgröße.','Layout für großen Monitor (drei Spalten), Tablet und Smartphone.','Aufgelockerte Gestaltung und sachlich formulierte Texte.']},
@@ -803,7 +758,7 @@ function showNews(){
 document.addEventListener('click',e=>{if(e.target.closest('[data-log]')){e.preventDefault();openLog()}});
 showNews();
 
-setInh('AD');setCsq('');update();renderHist();
+zeigeFall();update();renderHist();
 }
 </script>
 <script src="vorschlag.js" defer></script>

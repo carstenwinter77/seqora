@@ -19,24 +19,27 @@ pathogen, wahrscheinlich pathogen, VUS, wahrscheinlich benigne, benigne.
 2. **Datenabruf**
    - **Ensembl VEP** (GRCh38, MANE-Select-Transkript): Gen, HGVS c./p., Art der Variante, REVEL, SpliceAI, AlphaMissense, ClinVar-Einstufung (nur zur Information).
    - **gnomAD v4** (Exome + Genome zusammen): höchste Gruppenfrequenz (grpmax), Filter-Allelfrequenz **FAF95**, Allelzahlen, Homozygote. Oder: Variante fehlt in gnomAD.
-3. **Kriterien prüfen** – die Kriterien sind als verständliche Fragen formuliert. Was sich aus den Daten ergibt, ist vorausgewählt und gekennzeichnet („Aus den Daten“). Jede Antwort lässt sich ändern.
-4. **Ergebnis** – in der rechten Spalte stehen jederzeit Punkte (Tavtigian 2020), der Vergleich mit den Kombinationsregeln (Richards 2015) und darunter der Bericht zum Kopieren.
+3. **Kriterien prüfen** – die Kriterien sind als verständliche Fragen formuliert. Was sich nach einer belegten allgemeinen Regel aus den Daten ergibt, ist vorausgewählt („Vorschlag aus den Daten“). Was nur ein Anhaltspunkt ist, steht als „Hinweis (nicht gewertet)“ dabei. Jede Antwort lässt sich ändern.
+4. **Ergebnis** – Punkte (Tavtigian 2020), Vergleich mit den Kombinationsregeln (Richards 2015) und der Bericht zum Kopieren. Eine Klasse erscheint erst, wenn die Variante über den Datenabruf bestätigt ist, der Erbgang angegeben ist und kein Konflikt offen ist. Sonst steht dort „Ausstehend“ mit den Gründen.
+
+**Ein Fall = eine Variante.** Jede Änderung der Eingabe, „Neue Variante“, Beispiel, Testvariante oder Öffnen aus dem Verlauf beginnt einen neuen Fall. Werte, Antworten und Grenzwerte des alten Falls werden verworfen, laufende Abrufe abgebrochen.
 
 ### Was automatisch vorgeschlagen wird
 
-| Kriterium | Regel in der App |
-|---|---|
-| BA1 | FAF95 > 0,05 (einstellbar) – entscheidet allein |
-| BS1 | FAF95 > 0,001 (Standard, krankheitsspezifisch anpassen!) |
-| PM2 (unterstützend) | fehlt in gnomAD; bei rezessiv auch bei Frequenz ≤ 0,0001 |
-| BS2 (Hinweis) | Homozygote in gnomAD bei dominantem Erbgang |
-| PVS1 | bei Nullvarianten (Stop, Frameshift, ±1/2-Spleißstelle, Start-Verlust) – Stärke nach PVS1-Entscheidungsbaum selbst prüfen |
-| PM4 | In-frame-Indel, Stop-Verlust |
-| PP3 / BP4 | REVEL nach Pejaver 2022: ≥ 0,932 stark, ≥ 0,773 moderat, ≥ 0,644 unterstützend; ≤ 0,290 / 0,183 / 0,016 für BP4 |
-| PP3 / BP4 / BP7 | SpliceAI nach Walker 2023: ≥ 0,2 PP3; ≤ 0,1 BP4 bzw. BP7 (synonym/intronisch) |
+| Kriterium | Regel in der App | Art |
+|---|---|---|
+| BA1 | FAF95 > 0,05 aus bestätigtem gnomAD-Abruf, Gruppe mit ≥ 2.000 Allelen, Allel nicht auf der BA1-Ausnahmeliste (Ghosh 2018) | Vorschlag |
+| BS1 | FAF95 über einem **selbst gesetzten** krankheitsspezifischen Grenzwert, Erkrankung angegeben | Vorschlag |
+| PP3 / BP4 | REVEL nach Pejaver 2022: ≥ 0,932 stark, ≥ 0,773 moderat, ≥ 0,644 unterstützend; ≤ 0,290 / 0,183 / 0,016 für BP4 | Vorschlag |
+| PP3 / BP4 / BP7 | SpliceAI nach Walker 2023 (nur mit allen vier Δ-Werten): ≥ 0,2 PP3; ≤ 0,1 BP4 bzw. BP7. Widersprechen sich REVEL und SpliceAI, wird nichts vorgeschlagen | Vorschlag |
+| PM2 | fehlt in gnomAD (mit Abdeckung) bzw. rezessiv und sehr selten | nur Hinweis |
+| PVS1 | Nullvariante laut VEP – Stärke nach PVS1-Entscheidungsbaum | nur Hinweis |
+| PM4 | In-frame-Indel, Stop-Verlust | nur Hinweis |
+| BS2 | Homozygote in gnomAD | nur Hinweis |
 
-Gibt es keine FAF95 (z. B. bei manueller Eingabe), nimmt die App die höchste Gruppenfrequenz.
-Alle übrigen Kriterien (PS1–PS4, PM1, PM3, PM5, PM6, PP1, PP2, PP4, BS3, BS4, BP1–BP3, BP5) beantwortet die Fachperson.
+„Vorschlag“ ist vorausgewählt und zählt, solange die Fachperson nichts anderes wählt. „Nur Hinweis“ zählt erst nach eigener Auswahl.
+Widersprüchliche Kriterien (PP3 + BP4, PVS1 + PM4, PM2 + BA1/BS1, BA1 + pathogene Evidenz) sperren die Einstufung. Abhängige Paare (PVS1 + PP3, PS2 + PM6, PS3 + BS3, PS1 + PM5) brauchen eine Begründung.
+Alle übrigen Kriterien beantwortet die Fachperson.
 
 ## Bedienung
 
@@ -56,9 +59,9 @@ Alle übrigen Kriterien (PS1–PS4, PM1, PM3, PM5, PM6, PP1, PP2, PP4, BS3, BS4,
 | Eingabe | Variante | Worauf achten |
 |---|---|---|
 | `BRCA1:c.181T>G` | BRCA1 p.Cys61Gly, Missense | REVEL ≈ 0,95 → PP3 stark; sehr selten in gnomAD |
-| `NM_000492.4:c.1521_1523del` | CFTR p.Phe508del, In-frame | gnomAD-Treffer trotz anderer Indel-Schreibweise (wird links ausgerichtet); FAF95 ≈ 0,015 → BS1 bei Standardgrenze, für CFTR anpassen; PM4 |
-| `6-26092913-G-A` | HFE p.Cys282Tyr | FAF95 ≈ 0,07 → BA1 (bekannte Ausnahme auf der ClinGen-Liste – gutes Beispiel, dass man prüfen muss) |
-| `rs80357906` | BRCA1 p.Gln1756ProfsTer74, Frameshift | Eingabe per rsID; PVS1 |
+| `NM_000492.4:c.1521_1523del` | CFTR p.Phe508del, In-frame | gnomAD-Treffer trotz anderer Indel-Schreibweise (wird links ausgerichtet); FAF95 ≈ 0,015 → BS1 nur als Hinweis, bis ein CFTR-Grenzwert gesetzt ist; PM4 als Hinweis |
+| `6-26092913-G-A` | HFE p.Cys282Tyr | FAF95 ≈ 0,07, steht auf der BA1-Ausnahmeliste → kein BA1, Hinweis erscheint |
+| `rs80357906` | BRCA1 p.Gln1756ProfsTer74, Frameshift | Eingabe per rsID; PVS1 als Hinweis |
 | `17-43045712-T-C` | BRCA1 p.Tyr1853Cys, Missense | Eingabe per Position |
 | `17-43082453-A-G` | BRCA1 p.Ser1436=, synonym | häufig → BA1; BP7 |
 
@@ -68,6 +71,8 @@ Alle übrigen Kriterien (PS1–PS4, PM1, PM3, PM5, PM6, PP1, PP2, PP4, BS3, BS4,
 - Transkript mit c.: `NM_007294.4:c.181T>G`, `ENST00000357654.9:c.181T>G`
 - Position (GRCh38): `17-43106487-A-C`, `chr17:43106487 A>C`
 - rsID: `rs80357906` (nur wenn sie ein einziges Allel hat; sonst Position nehmen)
+
+Ein Zusatz wie `p.Cys61Gly` hinter der c.-Angabe ist erlaubt, wird aber nur angezeigt: Die Art der Variante kommt immer aus Ensembl VEP.
 
 ### Rückmeldung
 
@@ -82,18 +87,19 @@ Fragen, die uns besonders interessieren:
 ## Datenschutz
 
 An externe Dienste geht nur die Variante selbst (z. B. `17-43106487-A-C`), nie Patientendaten.
-Abgefragt werden `rest.ensembl.org` und `gnomad.broadinstitute.org`. Notizen und der Verlauf bleiben nur im eigenen Browser (localStorage).
+Abgefragt werden `rest.ensembl.org` und `gnomad.broadinstitute.org`. Erkrankung, Notizen und der Verlauf bleiben nur im eigenen Browser (localStorage); auf gemeinsam genutzten Rechnern den Verlauf nach Gebrauch löschen.
+„Änderung vorschlagen“ legt ein **öffentlich sichtbares** GitHub-Issue an. Mitgeschickt werden nur der eingegebene Text, die technische Kennung der markierten Stelle und Anzeigeeinstellungen – keine Variante, kein Ergebnis, kein Bericht, keine Notiz. Vor dem Senden zeigt eine Vorschau den vollständigen Text. Das Zugangswort wird nicht gespeichert.
 
 ## Bekannte Grenzen
 
 - Nur **GRCh38**. Positionen aus hg19/GRCh37 vorher umrechnen.
 - Nur kleine Varianten (SNV, kleine Indels). Keine CNVs, keine Strukturvarianten, keine mitochondrialen Varianten.
 - Werte gelten für das **MANE-Select-Transkript**. Wer ein anderes Transkript eingibt, bekommt einen Hinweis.
-- „Fehlt in gnomAD“ prüft nicht, ob die Region in gnomAD gut abgedeckt ist. Bitte im gnomAD-Browser nachsehen.
+- Bei „fehlt in gnomAD“ zeigt die App die mittlere Abdeckung an der Position; eine Mindestabdeckung ist nicht festgelegt (Fachentscheidung offen), deshalb kein automatisches PM2.
 - SpliceAI und REVEL stammen aus der Vorberechnung von Ensembl. Bei größeren Indels fehlen sie oft.
-- PVS1 wird nur vorgeschlagen; die Abstufung nach dem Entscheidungsbaum (Abou Tayoun 2018) erfolgt noch manuell.
-- Keine genspezifischen Regeln der ClinGen-Expertengremien (VCEP). Grenzwerte wie BS1 sind allgemein und müssen pro Krankheit angepasst werden.
-- Die BA1-Ausnahmeliste von ClinGen ist nicht eingebaut (die App weist nur darauf hin).
+- PVS1 erscheint nur als Hinweis; die Abstufung nach dem Entscheidungsbaum (Abou Tayoun 2018) erfolgt manuell.
+- Keine genspezifischen Regeln der ClinGen-Expertengremien (VCEP). Krankheitsabhängige Schwellen (BS1, PM2) werden deshalb nicht automatisch angewendet.
+- Die App liefert einen Vorschlag und ist nicht klinisch validiert.
 - Die öffentlichen Dienste können langsam sein oder kurz ausfallen. Dann zeigt die App einen Fehler, und man kann die Werte von Hand eintragen.
 - Franklin und VarSome sind nur als Links eingebunden (ihre Schnittstellen brauchen eine Lizenz).
 - Kein Medizinprodukt. Nur zum Testen und zur Unterstützung der Fachperson.
@@ -101,8 +107,8 @@ Abgefragt werden `rest.ensembl.org` und `gnomad.broadinstitute.org`. Notizen und
 ## Offene Punkte
 
 - PVS1-Entscheidungsbaum als geführte Fragen.
-- Genspezifische ClinGen-Regeln (VCEP) einbinden, inkl. BA1-Ausnahmeliste.
-- gnomAD-Abdeckung bei „fehlt in gnomAD“ prüfen.
+- Genspezifische ClinGen-Regeln (VCEP) als versionierte Profile einbinden.
+- Mindestabdeckung für PM2 festlegen (Fachentscheidung).
 - Optional: API-Zugang für Franklin und VarSome; Fragen an die Leitlinien mit Zitat.
 - Regelwerk austauschbar halten (ACMG/AMP Version 4 ist angekündigt).
 
@@ -127,5 +133,9 @@ Was sich geändert hat, steht in [CHANGELOG.md](CHANGELOG.md) und in der App (Ve
 
 Maskottchen „Seq“, App-Icons und Farben stammen aus dem Seqora-Web-App-Set (`mascot/`, `icons/`).
 
-Eine einzige Datei: `index.html` (HTML, CSS, JavaScript, keine Abhängigkeiten außer einer Webschrift).
-Lokal nutzen: Datei herunterladen und im Browser öffnen. Veröffentlicht über GitHub Pages.
+- `index.html` – Oberfläche (HTML, CSS, Bedienung, Datenabruf).
+- `engine.js` – die Fachlogik ohne Oberfläche: Eingabe prüfen, Allel ausrichten, VEP- und gnomAD-Antworten auswerten, Regeln, Konflikte, Punkte, Regeln 2015, Bericht. Jede Ebene ist mit festen Testdaten prüfbar.
+- `vorschlag.js` – „Änderung vorschlagen“; `relay/` – kleiner Dienst, der daraus GitHub-Issues macht.
+- `tests/` – automatische Tests: `node --test tests/*.test.js` (Node 20+; die Browser-Tests brauchen Playwright mit Chromium und simulieren Ensembl und gnomAD, es gehen keine Anfragen nach außen).
+
+Lokal nutzen: ganzes Repository herunterladen (Code → Download ZIP) und `index.html` im Browser öffnen. Veröffentlicht über GitHub Pages.
