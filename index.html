@@ -309,7 +309,8 @@ function onQuery(){
     if(h.gene&&!$('d-gene').value)$('d-gene').value=h.gene;
     if(h.c)$('d-hgvs').value=h.c;if(h.p)$('d-prot').value=h.p;
     if(h.csq){setCsq(h.csq);msg=`Erkannt: <b>${esc(CSQ.find(x=>x[0]===h.csq)?.[1]||h.csq)}</b>${h.gene?` in <b>${esc(h.gene)}</b>`:''}. Falls falsch, unten ändern.`}
-    else msg='Schreibweise nicht eindeutig – Art der Variante bitte unten antippen.'}
+    else if(state.csq)msg=`Art der Variante: <b>${esc(CSQ.find(x=>x[0]===state.csq)?.[1]||state.csq)}</b>${$('d-gene').value?` in <b>${esc($('d-gene').value)}</b>`:''}. Falls falsch, unten ändern.`;
+    else msg='Art der Variante noch offen – „Daten automatisch laden“ drücken oder unten antippen.'}
   $('detected').innerHTML=msg;update();
 }
 
