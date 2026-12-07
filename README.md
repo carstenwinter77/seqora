@@ -2,11 +2,11 @@
 
 # Seqora – ACMG-Klassifizierung genetischer Varianten
 
-**Zum Ausprobieren einfach diesen Link öffnen:** https://carstenwinter77.github.io/seqora/
+**Aufruf der App:** https://carstenwinter77.github.io/seqora/
 
 Kein Konto, keine Installation. Läuft im Browser (Chrome, Firefox, Safari, Edge), auch am Handy.
 
-> Testversion. Die App macht Vorschläge, die Einstufung trifft die Fachperson. Bitte keine Patientendaten eingeben.
+> Testversion. Die App liefert einen Vorschlag; die abschließende Bewertung erfolgt durch die Fachperson. Bitte keine Patientendaten eingeben.
 
 ---
 
@@ -16,11 +16,11 @@ Die App hilft, eine einzelne Sequenzvariante nach den ACMG/AMP-Leitlinien einzus
 pathogen, wahrscheinlich pathogen, VUS, wahrscheinlich benigne, benigne.
 
 1. **Variante eingeben** – in gängiger Schreibweise (siehe unten) und auf „Daten automatisch laden“ drücken.
-2. **Daten werden geholt**
+2. **Datenabruf**
    - **Ensembl VEP** (GRCh38, MANE-Select-Transkript): Gen, HGVS c./p., Art der Variante, REVEL, SpliceAI, AlphaMissense, ClinVar-Einstufung (nur zur Information).
    - **gnomAD v4** (Exome + Genome zusammen): höchste Gruppenfrequenz (grpmax), Filter-Allelfrequenz **FAF95**, Allelzahlen, Homozygote. Oder: Variante fehlt in gnomAD.
-3. **Fragen beantworten** – die Kriterien sind als Fragen in normalem Deutsch formuliert. Was sich aus den Daten ergibt, ist vorausgefüllt und markiert („Aus den Daten“). Jede Antwort lässt sich ändern.
-4. **Ergebnis ablesen** – rechts stehen immer Punkte (Tavtigian 2020), der Vergleich mit den Kombinationsregeln (Richards 2015) und darunter der Bericht zum Kopieren.
+3. **Kriterien prüfen** – die Kriterien sind als verständliche Fragen formuliert. Was sich aus den Daten ergibt, ist vorausgewählt und gekennzeichnet („Aus den Daten“). Jede Antwort lässt sich ändern.
+4. **Ergebnis** – in der rechten Spalte stehen jederzeit Punkte (Tavtigian 2020), der Vergleich mit den Kombinationsregeln (Richards 2015) und darunter der Bericht zum Kopieren.
 
 ### Was automatisch vorgeschlagen wird
 
@@ -43,13 +43,13 @@ Alle übrigen Kriterien (PS1–PS4, PM1, PM3, PM5, PM6, PP1, PP2, PP4, BS3, BS4,
 - **?** an jedem Abschnitt erklärt, wie der Teil funktioniert und woher die Daten kommen.
 - **Zahnrad** oben rechts: Darstellung Hell, Dunkel oder wie das System, und Schriftgröße per A− / A+.
 
-## So testest du (für Frank)
+## Testanleitung
 
 1. Link oben öffnen.
-2. Unter Schritt 1 „Testvarianten zum Ausprobieren“ aufklappen und eine Variante antippen. Die Daten laden automatisch. Unter dem Eingabefeld steht, was geladen wurde.
+2. Unter Schritt 1 „Testvarianten zum Ausprobieren“ aufklappen und eine Variante auswählen. Die Daten werden automatisch geladen; unter dem Eingabefeld ist protokolliert, welche Werte abgerufen wurden.
 3. Die Werte mit gnomAD, Franklin, VarSome oder ClinVar vergleichen (Links unter Schritt 2).
 4. Fragen anpassen, Ergebnis ansehen, Bericht kopieren.
-5. Danach eigene Varianten probieren, in den Schreibweisen, die du im Alltag nutzt.
+5. Anschließend eigene Varianten in den im Alltag üblichen Schreibweisen prüfen.
 
 ### Testvarianten (öffentlich bekannt, kein Befund)
 
@@ -71,11 +71,11 @@ Alle übrigen Kriterien (PS1–PS4, PM1, PM3, PM5, PM6, PP1, PP2, PP4, BS3, BS4,
 
 ### Rückmeldung
 
-Am einfachsten direkt an Carsten: was nicht stimmt, welche Variante, was du erwartet hättest. Ein Screenshot oder der kopierte Bericht hilft.
+Rückmeldungen bitte an Carsten Winter: betroffene Variante, beobachtetes und erwartetes Ergebnis. Ein Screenshot oder der kopierte Bericht erleichtert die Nachverfolgung.
 Fragen, die uns besonders interessieren:
 - Stimmen die automatisch vorgeschlagenen Kriterien und Stärken?
 - Ist FAF95 (grpmax) die richtige Zahl für BA1/BS1, und welche Standardgrenze für BS1 ist sinnvoll?
-- Welche Gene/Krankheiten brauchst du am häufigsten (für genspezifische ClinGen-Regeln)?
+- Welche Gene bzw. Erkrankungen sind am häufigsten relevant (für genspezifische ClinGen-Regeln)?
 - Was fehlt im Bericht?
 
 ## Datenschutz
@@ -90,7 +90,7 @@ Abgefragt werden `rest.ensembl.org` und `gnomad.broadinstitute.org`. Notizen und
 - Werte gelten für das **MANE-Select-Transkript**. Wer ein anderes Transkript eingibt, bekommt einen Hinweis.
 - „Fehlt in gnomAD“ prüft nicht, ob die Region in gnomAD gut abgedeckt ist. Bitte im gnomAD-Browser nachsehen.
 - SpliceAI und REVEL stammen aus der Vorberechnung von Ensembl. Bei größeren Indels fehlen sie oft.
-- PVS1 wird nur vorgeschlagen; die Abstufung nach dem Entscheidungsbaum (Abou Tayoun 2018) ist noch Handarbeit.
+- PVS1 wird nur vorgeschlagen; die Abstufung nach dem Entscheidungsbaum (Abou Tayoun 2018) erfolgt noch manuell.
 - Keine genspezifischen Regeln der ClinGen-Expertengremien (VCEP). Grenzwerte wie BS1 sind allgemein und müssen pro Krankheit angepasst werden.
 - Die BA1-Ausnahmeliste von ClinGen ist nicht eingebaut (die App weist nur darauf hin).
 - Die öffentlichen Dienste können langsam sein oder kurz ausfallen. Dann zeigt die App einen Fehler, und man kann die Werte von Hand eintragen.
