@@ -288,3 +288,12 @@ test('P1-08: Stärke über dem Standard nur mit Begründung', () => {
   f.entscheidungen = { PS3: { lvl: 'M' } };
   assert.equal(E.bewerten(f).status, 'berechnet', 'Abschwächen braucht keine Begründung');
 });
+
+test('Bericht führt nicht gewertete Entscheidungen mit Status und Begründung auf', () => {
+  const f = fallMit({ gn: gnOk({ af: 0.00001, faf: 0.00001 }) });
+  f.entscheidungen = { PS3: { lvl: 'S', why: '' }, PM1: { lvl: 'off', status: 'na', why: 'keine Domäne' }, PP1: { lvl: 'off', status: 'nein', why: '' } };
+  const t = E.bericht(f, E.bewerten(f));
+  assert.match(t, /PM1: nicht anwendbar – Begründung: keine Domäne/);
+  assert.match(t, /PP1: nicht erfüllt/);
+  assert.equal(f.entscheidungen.PM1.status, 'na', 'Status bleibt erhalten');
+});
