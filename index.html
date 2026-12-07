@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seqora – ACMG-Variantenklassifizierung</title>
-<meta name="claude:search" content="Werkzeug zur Klassifizierung genetischer Sequenzvarianten nach den ACMG/AMP-Leitlinien mit ClinGen-Ergänzungen. Man fügt eine Variante in beliebiger Schreibweise ein, tippt Antworten auf einfache Ja/Nein-Fragen an und erhält eine Klasse nach dem Bayes-Punktesystem und nach den Kombinationsregeln von 2015. Nüchternes, klinisches Layout mit Punkteskala, Antwort-Schaltflächen, Bericht zum Kopieren und Links zu gnomAD, Franklin, VarSome und ClinVar.">
+<meta name="claude:search" content="Werkzeug zur Klassifizierung genetischer Sequenzvarianten nach den ACMG/AMP-Leitlinien mit ClinGen-Ergänzungen. Nach Eingabe einer Variante in gängiger Schreibweise werden die Kriterien als Ja/Nein-Fragen beantwortet und erhält eine Klasse nach dem Bayes-Punktesystem und nach den Kombinationsregeln von 2015. Nüchternes, klinisches Layout mit Punkteskala, Antwort-Schaltflächen, Bericht zum Kopieren und Links zu gnomAD, Franklin, VarSome und ClinVar.">
 <script>try{const o=JSON.parse(localStorage.getItem('seqora-einstellungen')||'{}');if(o.theme==='light'||o.theme==='dark')document.documentElement.dataset.theme=o.theme;if(o.zoom)document.documentElement.style.setProperty('--zoom',o.zoom)}catch{}</script>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -80,7 +80,7 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
 </style>
 <header class="top">
   <div><h1><img src="icons/favicon.svg" alt="">Seqora <span style="font-weight:400;color:var(--mute);font-size:.6em">ACMG-Klassifizierung</span></h1>
-  <p>Variante einfügen, „Daten automatisch laden“ drücken, Fragen antippen, Ergebnis ablesen. Bewertet nach ACMG/AMP 2015 mit ClinGen-Ergänzungen und dem Punktesystem nach Tavtigian. Die App schlägt vor, entscheiden tut die Fachperson.</p></div>
+  <p>Variante eingeben, Daten laden, Kriterien prüfen und das Ergebnis ablesen. Grundlage sind die ACMG/AMP-Leitlinien von 2015 mit den ClinGen-Ergänzungen und dem Punktesystem nach Tavtigian. Die App liefert einen Vorschlag; die abschließende Bewertung erfolgt durch die Fachperson.</p></div>
   <button type="button" class="gear" id="gear" aria-label="Einstellungen" title="Einstellungen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
@@ -167,7 +167,7 @@ label.f span{color:var(--ink);font-weight:500;font-size:15px}
 <div class="colB">
   <section class="card" aria-labelledby="h3s">
     <h2 class="step" id="h3s" data-help-slot="f" data-help-label="Fragen"><i>3</i>Fragen</h2>
-    <p class="hint" style="margin:8px 0 0">Vorausgefüllt aus den Werten oben (markiert mit „aus den Daten“). Einfach antippen, um etwas zu ändern. Rot spricht für pathogen, Blau für benigne.</p>
+    <p class="hint" style="margin:8px 0 0">Kriterien, die sich aus den Daten ergeben, sind vorausgewählt und mit „Aus den Daten“ gekennzeichnet. Jede Antwort lässt sich ändern. Rot steht für pathogene, Blau für benigne Evidenz.</p>
     <div id="crits"></div>
     <button class="chip" id="toggleAll" style="margin-top:14px" aria-pressed="false">Auch nicht passende Fragen zeigen</button>
   </section>
@@ -293,6 +293,7 @@ details{margin-top:20px}
 .hist li{padding:12px 0}
 .mbar{background:var(--bg)}
 #helpBody,#setBody{line-height:1.6}
+.used span.hint{white-space:normal;font-family:inherit}
 </style>
 <dialog id="setDlg" aria-labelledby="setTitle"><div class="hd"><h2 id="setTitle">Einstellungen</h2><form method="dialog"><button class="help x" aria-label="Schließen">×</button></form></div>
 <div id="setBody">
@@ -405,13 +406,13 @@ function parseHgvs(q){
 function onQuery(){
   const q=$('q').value.trim();const v=parseVcf(q);let msg='';
   if(!q)msg='';
-  else if(v)msg=`Erkannt: Position <b>chr${esc(v.chr)}:${v.pos} ${esc(v.ref)}>${esc(v.alt)}</b> (GRCh38).${state.csq?'':' Art der Variante bitte antippen oder Daten laden.'}`;
+  else if(v)msg=`Erkannt: Position <b>chr${esc(v.chr)}:${v.pos} ${esc(v.ref)}>${esc(v.alt)}</b> (GRCh38).${state.csq?'':' Art der Variante auswählen oder Daten laden.'}`;
   else{const h=parseHgvs(q);
     if(h.gene&&!$('d-gene').value)$('d-gene').value=h.gene;
     if(h.c)$('d-hgvs').value=h.c;if(h.p)$('d-prot').value=h.p;
     if(h.csq){setCsq(h.csq);msg=`Erkannt: <b>${esc(CSQ.find(x=>x[0]===h.csq)?.[1]||h.csq)}</b>${h.gene?` in <b>${esc(h.gene)}</b>`:''}. Falls falsch, unten ändern.`}
     else if(state.csq)msg=`Art der Variante: <b>${esc(CSQ.find(x=>x[0]===state.csq)?.[1]||state.csq)}</b>${$('d-gene').value?` in <b>${esc($('d-gene').value)}</b>`:''}. Falls falsch, unten ändern.`;
-    else msg='Art der Variante noch offen – „Daten automatisch laden“ drücken oder unten antippen.'}
+    else msg='Art der Variante noch nicht bestimmt – Daten laden oder unten auswählen.'}
   $('detected').innerHTML=msg;update();
 }
 
@@ -680,7 +681,7 @@ $('crits').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('toggleAll').addEventListener('click',()=>{showAll=!showAll;renderCrits()});
 $('mbar').addEventListener('click',()=>$('result').scrollIntoView({behavior:'smooth'}));
 $('reset').addEventListener('click',()=>{seq('begruesst');FIELDS.filter(i=>!['bs1','ba1'].includes(i)).forEach(i=>$(i).value='');man={};lastData={};setAbsent(false);setCsq('');setInh('AD');$('status').innerHTML='';$('detected').innerHTML='';update()});
-$('demo').addEventListener('click',()=>{$('reset').click();$('q').value='BRCA1:c.181T>G p.Cys61Gly';onQuery();$('d-revel').value=0.95;$('d-sai').value=0.02;setAbsent(true);man={PS3:'S',PM1:'M'};update();st('Beispiel mit ausgedachten Werten – kein echter Befund.')});
+$('demo').addEventListener('click',()=>{$('reset').click();$('q').value='BRCA1:c.181T>G p.Cys61Gly';onQuery();$('d-revel').value=0.95;$('d-sai').value=0.02;setAbsent(true);man={PS3:'S',PM1:'M'};update();st('Beispiel mit fiktiven Werten – kein realer Befund.')});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('report').value);$('copied').textContent='Kopiert.'}catch{$('report').select();$('copied').textContent='Markiert – bitte manuell kopieren.'}});
 $('save').addEventListener('click',()=>{const h=getHist();h.unshift({q:$('q').value.trim()||'(ohne Bezeichnung)',cls:$('cls').textContent,date:new Date().toLocaleString('de-DE'),s:snapshot()});setHist(h.slice(0,100));renderHist();$('copied').textContent='Gespeichert.'});
 $('hist').addEventListener('click',e=>{const h=getHist(),o=e.target.dataset.open,d=e.target.dataset.del;if(o!=null)restore(h[+o].s);if(d!=null){h.splice(+d,1);setHist(h);renderHist()}});
@@ -696,13 +697,13 @@ $('tests').innerHTML=TESTS.map(([q,t],i)=>`<button class="chip" data-t="${i}">${
 $('tests').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const[q,,inh]=TESTS[+b.dataset.t];$('reset').click();$('q').value=q;setInh(inh);onQuery();load()});
 // ---------- Hilfe: Fragezeichen an jedem Teil ----------
 const HELP={
-v:['Schritt 1: Variante',`<p>Hier gibst du die Variante ein. Die App versteht: Gen mit c. (<code>BRCA1:c.181T>G</code>), Transkript mit c. (<code>NM_007294.4:c.181T>G</code>), eine Position auf GRCh38 (<code>17-43106487-A-C</code>) oder eine rsID.</p>
+v:['Schritt 1: Variante',`<p>Eingabe der Variante. Die App versteht: Gen mit c. (<code>BRCA1:c.181T>G</code>), Transkript mit c. (<code>NM_007294.4:c.181T>G</code>), eine Position auf GRCh38 (<code>17-43106487-A-C</code>) oder eine rsID.</p>
 <p><b>Was beim Laden passiert:</b></p><ol>
 <li><b>Ensembl VEP</b> (rest.ensembl.org, Variant Effect Predictor) bestimmt Gen, HGVS, Art der Variante und liefert REVEL, SpliceAI, AlphaMissense und die ClinVar-Einstufung. Ausgewertet wird das MANE-Select-Transkript.</li>
 <li><b>gnomAD v4</b> (gnomad.broadinstitute.org) liefert die Häufigkeit in rund 800.000 Menschen (Exome und Genome zusammen). Indels werden vorher links ausgerichtet, wie gnomAD sie speichert. Findet gnomAD nichts, prüft die App zusätzlich die rsID, bevor sie „fehlt in gnomAD“ setzt.</li></ol>
 <p><b>Erbgang:</b> steuert PM2 (bei rezessiv auch sehr seltene Varianten), PM3 und den BS2-Hinweis.</p>
 <p>An die Dienste geht nur die Variante, nie Patientendaten. Unter „Testvarianten“ liegen öffentlich bekannte Beispiele.</p>`],
-w:['Schritt 2: Art der Variante und Werte',`<p>Hier stehen die Daten, aus denen die App ihre Vorschläge ableitet. Alles wird beim Laden ausgefüllt, du kannst jeden Wert von Hand ändern.</p>
+w:['Schritt 2: Art der Variante und Werte',`<p>Hier stehen die Daten, aus denen die App ihre Vorschläge ableitet. Die Werte werden beim Laden automatisch ausgefüllt und können manuell angepasst werden.</p>
 <ul><li><b>Art der Variante</b> – aus VEP (Sequence-Ontology-Begriffe, schwerste Folge auf dem MANE-Transkript). Sie entscheidet, welche Fragen passen, z. B. PVS1 nur bei Nullvarianten.</li>
 <li><b>gnomAD, REVEL, SpliceAI</b> – siehe die Fragezeichen an den Kästen.</li>
 <li><b>Weitere Angaben</b> – Gen, HGVS, FAF95, Homozygote, AlphaMissense (nur Information, nicht kalibriert für ACMG) und die ClinVar-Einstufung (nur Information; PP5/BP6 gibt es nicht mehr). Dort lassen sich auch die Grenzwerte für BA1 und BS1 ändern – BS1 bitte krankheitsspezifisch anpassen.</li>
@@ -720,11 +721,11 @@ sa:['SpliceAI',`<p><b>Was:</b> Ein KI-Modell, das schätzt, ob eine Variante das
 <p><b>Regeln nach Walker et al. 2023 (ClinGen):</b> ab 0,2 PP3 (Spleißeffekt), bis 0,1 BP4 – bei synonymen oder intronischen Varianten stattdessen BP7 (Konservierung selbst prüfen). Bei Nullvarianten wird SpliceAI nicht zusätzlich gewertet.</p>`],
 f:['Schritt 3: Fragen',`<p>Jedes ACMG/AMP-Kriterium ist als Frage formuliert. Rot spricht für pathogen, Blau für benigne. Die Antwort legt die Stärke fest: unterstützend, moderat, stark oder sehr stark.</p>
 <p><b>Vorausgefüllt</b> sind nur Kriterien, die sich aus den Daten ergeben (BA1, BS1, PM2, BS2-Hinweis, PVS1, PM4, PP3, BP4, BP7) – markiert mit „Aus den Daten“ und dem Grund. Alles andere beantwortet die Fachperson, z. B. aus Literatur, ClinVar, ClinGen oder dem Befund.</p>
-<p>Jede Antwort lässt sich ändern; „Vorschlag wiederherstellen“ holt den Datenvorschlag zurück. Fragen, die nicht zur Art der Variante passen, sind ausgeblendet und lassen sich einblenden.</p>
+<p>Jede Antwort lässt sich ändern; „Vorschlag wiederherstellen“ setzt den datenbasierten Vorschlag zurück. Fragen, die nicht zur Art der Variante passen, sind ausgeblendet und lassen sich einblenden.</p>
 <p>Grundlage: Richards et al. 2015 mit ClinGen-SVI-Ergänzungen. Genspezifische Regeln der ClinGen-Expertengremien (VCEP) gehen vor und sind noch nicht eingebaut.</p>`],
 t0:['Häufigkeit in der Bevölkerung',`<p>BA1, BS1 und PM2 werden aus gnomAD vorgeschlagen (siehe Fragezeichen bei gnomAD).</p><p><b>BS2</b> (bei gesunden Erwachsenen gefunden) schlägt die App nur als Hinweis vor, wenn gnomAD Homozygote zeigt und der Erbgang dominant ist. Penetranz und Erkrankungsalter prüft die Fachperson.</p><p>Für BA1 gibt es eine ClinGen-Ausnahmeliste häufiger, aber krankheitsrelevanter Varianten (z. B. HFE p.Cys282Tyr). Sie ist noch nicht eingebaut.</p>`],
 t1:['Art der Variante und Vorhersage',`<p><b>PVS1</b> wird bei Nullvarianten (Stop, Frameshift, ±1/2-Spleißstelle, Start-Verlust) als sehr stark vorgeschlagen. Die richtige Stärke ergibt sich aus dem PVS1-Entscheidungsbaum (Abou Tayoun et al. 2018): Ist Funktionsverlust der Mechanismus? Greift NMD? Letztes Exon? Alternative Startcodons?</p>
-<p><b>PM4/BP3</b> bei In-frame-Indels und Stop-Verlust. <b>PP3/BP4/BP7</b> aus REVEL und SpliceAI. <b>PP2/BP1</b> hängen vom Gen ab (Anteil benigner Missense) und sind Handarbeit.</p>`],
+<p><b>PM4/BP3</b> bei In-frame-Indels und Stop-Verlust. <b>PP3/BP4/BP7</b> aus REVEL und SpliceAI. <b>PP2/BP1</b> hängen vom Gen ab (Anteil benigner Missense) und werden manuell bewertet.</p>`],
 t2:['Bekannte Varianten und Region',`<p>Diese Fragen brauchen Wissen über andere Varianten im Gen – Quellen sind ClinVar, ClinGen, Literatur und Hotspot-Daten.</p><ul><li><b>PS1</b>: derselbe Aminosäureaustausch ist als pathogen bekannt (andere Nukleotidänderung).</li><li><b>PM5</b>: an derselben Position ist ein anderer pathogener Missense bekannt.</li><li><b>PM1</b>: Hotspot oder kritische Domäne ohne benigne Varianten. Mit PP3 zusammen höchstens 4 Punkte.</li></ul><p>Die App füllt diese Kriterien nicht automatisch aus.</p>`],
 t3:['Patient und Familie',`<p>Diese Angaben kommen aus dem eigenen Fall und gehen nie an externe Dienste.</p><ul><li><b>PS2/PM6</b>: de novo mit bzw. ohne bestätigte Elternschaft. Nach ClinGen SVI je nach Phänotyp und Anzahl Fälle unterschiedlich stark – nicht beide gleichzeitig.</li><li><b>PM3</b>: in trans mit einer pathogenen Variante (rezessiv), Stärke nach ClinGen-Punkten.</li><li><b>PP1/BS4</b>: Segregation in der Familie. <b>PP4</b>: sehr spezifischer Phänotyp. <b>BP2/BP5</b>: andere Ursache oder zweite Variante.</li><li><b>PS4</b>: deutlich häufiger bei Betroffenen (Fall-Kontroll-Daten, Odds Ratio).</li></ul>`],
 t4:['Funktionsstudien',`<p><b>PS3/BS3</b>: gut etablierte Funktionsstudien zeigen einen schädlichen bzw. keinen Effekt. Die Stärke hängt nach Brnich et al. 2019 (ClinGen) davon ab, wie gut der Test validiert ist (Kontrollen, Anzahl bekannter pathogener/benigner Varianten). Quellen: Literatur, MAVE-Daten.</p>`],
