@@ -698,11 +698,13 @@ $('tests').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(
 // ---------- Hilfe: Fragezeichen an jedem Teil ----------
 const HELP={
 v:['Schritt 1: Variante',`<p>Eingabe der Variante. Die App versteht: Gen mit c. (<code>BRCA1:c.181T>G</code>), Transkript mit c. (<code>NM_007294.4:c.181T>G</code>), eine Position auf GRCh38 (<code>17-43106487-A-C</code>) oder eine rsID.</p>
-<p><b>Was beim Laden passiert:</b></p><ol>
-<li><b>Ensembl VEP</b> (rest.ensembl.org, Variant Effect Predictor) bestimmt Gen, HGVS, Art der Variante und liefert REVEL, SpliceAI, AlphaMissense und die ClinVar-Einstufung. Ausgewertet wird das MANE-Select-Transkript.</li>
-<li><b>gnomAD v4</b> (gnomad.broadinstitute.org) liefert die Häufigkeit in rund 800.000 Menschen (Exome und Genome zusammen). Indels werden vorher links ausgerichtet, wie gnomAD sie speichert. Findet gnomAD nichts, prüft die App zusätzlich die rsID, bevor sie „fehlt in gnomAD“ setzt.</li></ol>
-<p><b>Erbgang:</b> steuert PM2 (bei rezessiv auch sehr seltene Varianten), PM3 und den BS2-Hinweis.</p>
-<p>An die Dienste geht nur die Variante, nie Patientendaten. Unter „Testvarianten“ liegen öffentlich bekannte Beispiele.</p>`],
+<p><b>„Daten automatisch laden“</b> übermittelt die eingegebene Variante an zwei öffentliche Forschungsdatenbanken und füllt die Felder in Schritt 2 automatisch aus:</p><ol>
+<li><b>Ensembl</b> (European Bioinformatics Institute, EMBL-EBI) – über den Variant Effect Predictor (rest.ensembl.org) werden Gen, HGVS-Bezeichnung und Art der Variante bestimmt, ausgewertet auf dem MANE-Select-Transkript. Zusätzlich liefert Ensembl drei Vorhersagewerte: <b>REVEL</b> schätzt, ob ein Aminosäureaustausch schädlich ist; <b>SpliceAI</b> schätzt, ob die Variante das Spleißen beeinträchtigt; <b>AlphaMissense</b> dient nur zur Information. Die ClinVar-Einstufung wird ebenfalls nur informativ angezeigt.</li>
+<li><b>gnomAD v4</b> (Broad Institute, gnomad.broadinstitute.org) – zeigt, wie häufig die Variante bei rund 807.000 Personen vorkommt (730.947 Exome und 76.215 Genome; Personen mit schweren pädiatrischen Erkrankungen sind nicht enthalten). Daraus leiten sich die Häufigkeitskriterien BA1, BS1 und PM2 ab. Indels werden vor der Abfrage links ausgerichtet, wie gnomAD sie speichert. Wird die Variante nicht gefunden, prüft die App zusätzlich die rsID, bevor sie „fehlt in gnomAD“ setzt.</li></ol>
+<p>Übertragen wird ausschließlich die Variante, keine Patientendaten.</p>
+<p><b>„Beispiel ansehen“</b> lädt eine Demonstrationsvariante mit fiktiven Werten. So lässt sich ohne eigene Eingabe nachvollziehen, wie Fragen, Punktewertung und Bericht zusammenwirken. Es handelt sich nicht um einen realen Befund.</p>
+<p><b>Erbgang:</b> steuert PM2 (bei rezessivem Erbgang auch sehr seltene Varianten), PM3 und den BS2-Hinweis.</p>
+<p>Unter „Testvarianten“ liegen öffentlich bekannte Beispiele.</p>`],
 w:['Schritt 2: Art der Variante und Werte',`<p>Hier stehen die Daten, aus denen die App ihre Vorschläge ableitet. Die Werte werden beim Laden automatisch ausgefüllt und können manuell angepasst werden.</p>
 <ul><li><b>Art der Variante</b> – aus VEP (Sequence-Ontology-Begriffe, schwerste Folge auf dem MANE-Transkript). Sie entscheidet, welche Fragen passen, z. B. PVS1 nur bei Nullvarianten.</li>
 <li><b>gnomAD, REVEL, SpliceAI</b> – siehe die Fragezeichen an den Kästen.</li>
