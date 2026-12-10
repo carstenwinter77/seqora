@@ -27,7 +27,7 @@ test.after(async () => { await browser?.close(); server?.close(); });
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // Simulierte Dienste. delay: Verzögerung in ms je Dienst; vep: Antwort je Eingabe
-async function seite({ delay = {}, vep = {}, gnomad = null, relay = null } = {}) {
+async function seite({ delay = {}, vep = {}, gnomad = null, relay = null, eutils = null } = {}) {
   const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await ctx.newPage();
   const fehler = []; page.on('pageerror', e => fehler.push(e.message));
@@ -46,6 +46,12 @@ async function seite({ delay = {}, vep = {}, gnomad = null, relay = null } = {})
     const id = b.variables && b.variables.id;
     const body = gnomad ? gnomad(id, b) : { errors: [{ message: 'Variant not found' }], data: { variant: null } };
     try { await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }); } catch { }
+  });
+  await page.route(/eutils\.ncbi\.nlm\.nih\.gov/, async r => {
+    const u = new URL(r.request().url()); if (eutils) eutils.push(u.pathname.split('/').pop() + '?' + (u.searchParams.get('term') || u.searchParams.get('id')));
+    const body = u.pathname.endsWith('esearch.fcgi') ? { esearchresult: { count: '0', idlist: (eutils && eutils.ids && eutils.ids(u.searchParams.get('term'))) || [] } }
+      : (eutils && eutils.summary ? eutils.summary(u.searchParams.get('id')) : { result: { uids: [] } });
+    try { await r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) }); } catch { }
   });
   await page.route(/workers\.dev/, async r => { if (relay) relay.push(r.request().postData()); await r.fulfill({ status: 201, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"nummer":99}' }); });
   await page.goto(base);
@@ -199,4 +205,26 @@ test('Fachfragen: Antworten gehen ohne Falldaten an den Relay, Zugangswort wird 
   assert.match(await page.textContent('#ff-open'), /4/);
   assert.deepEqual(fehler, []);
   await ctx.close();
+});
+
+test('ClinVar: fehlt der Eintrag in VEP, wird mit dem eingegebenen Namen bei NCBI gesucht und nur das gleiche Allel übernommen', opts, async () => {
+  const ohneCv = JSON.parse(JSON.stringify(VEP));
+  for (const c of ohneCv[0].colocated_variants || []) { delete c.clin_sig; delete c.clin_sig_allele; }
+  const rec = (uid, title, spdi) => ({ uid, accession: 'VCV' + uid.padStart(9, '0'), title, variation_set: [{ canonical_spdi: spdi }], germline_classification: { description: 'Pathogenic', review_status: 'reviewed by expert panel', last_evaluated: '2015/08/10 00:00', trait_set: [{ trait_name: 'HBOC' }] } });
+  const R = { 17661: rec('17661', 'NM_007294.4(BRCA1):c.181T>G (p.Cys61Gly)', 'NC_000017.11:43106486:A:C'), 54614: rec('54614', 'NM_007294.4(BRCA1):c.259T>G (p.Leu87Val)', 'NC_000017.11:43104909:A:C') };
+  const log = [];
+  log.ids = t => t.startsWith('BRCA1[gene]') ? ['54614', '17661'] : [];
+  log.summary = ids => ({ result: { uids: ids.split(','), ...Object.fromEntries(ids.split(',').map(i => [i, R[i]])) } });
+  const { page, ctx, fehler } = await seite({ vep: { 'BRCA1:c.181T>G': ohneCv }, gnomad: gnomadA, eutils: log });
+  await page.fill('#q', 'BRCA1:c.181T>G');
+  await page.click('#load');
+  await page.waitForFunction(() => !['offen', 'laedt'].includes(window.seqoraFall().src.gnomad.status));
+  const cv = await page.evaluate(() => window.seqoraFall().src.clinvar);
+  assert.equal(cv.status, 'ok');
+  assert.deepEqual(cv.eintraege.map(x => x.vcv), ['VCV000017661']);
+  assert.equal(log[0], 'esearch.fcgi?BRCA1[gene] AND c.181T>G[varname]', 'zuerst mit dem eingegebenen Namen');
+  assert.ok(log.every(x => !/Müller|Notiz/.test(x)));
+  assert.match(await page.inputValue('#report'), /ClinVar \(nur Information, NCBI ClinVar \(E-utilities\)\): Pathogenic \(VCV 17661/);
+  assert.match(await page.textContent('#srcCards'), /VCV 17661, reviewed by expert panel/);
+  assert.deepEqual(fehler, []); await ctx.close();
 });

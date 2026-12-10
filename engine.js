@@ -15,7 +15,7 @@
 (function (root) {
 'use strict';
 
-const ENGINE_VERSION = '1.1.1';
+const ENGINE_VERSION = '1.2.0';
 const REGELWERK = {
   id: 'allgemein',
   version: '2026-12-08',
@@ -270,6 +270,84 @@ function werteClinvarAus(colocated, alt) {
   if (eintraege.length) return { status: 'ok', eintraege, hinweis: 'Aus Ensembl VEP, nur für dieses ALT-Allel. Erkrankung, Reviewstatus und Datum in ClinVar prüfen. Nur Information, kein Kriterium.' };
   if (unklar) return { status: 'teil', eintraege: [], hinweis: 'ClinVar-Angaben am Ort vorhanden, aber keinem Allel eindeutig zuordenbar – nicht übernommen.' };
   return { status: 'nicht_gefunden', eintraege: [], hinweis: 'Kein ClinVar-Eintrag für dieses Allel in der VEP-Antwort.' };
+}
+
+// ---------- ClinVar direkt bei NCBI (E-utilities), Rückfall wenn VEP nichts liefert ----------
+// Gesendet werden nur Variantenbezeichnungen (Gen/Transkript + c.) bzw. die GRCh38-Position.
+// Zugeordnet wird ausschließlich über die kanonische SPDI von ClinVar = gleiches Allel.
+const NC38 = { '1': 'NC_000001.11', '2': 'NC_000002.12', '3': 'NC_000003.12', '4': 'NC_000004.12', '5': 'NC_000005.10', '6': 'NC_000006.12', '7': 'NC_000007.14', '8': 'NC_000008.11', '9': 'NC_000009.12', '10': 'NC_000010.11', '11': 'NC_000011.10', '12': 'NC_000012.12', '13': 'NC_000013.11', '14': 'NC_000014.9', '15': 'NC_000015.10', '16': 'NC_000016.10', '17': 'NC_000017.11', '18': 'NC_000018.10', '19': 'NC_000019.10', '20': 'NC_000020.11', '21': 'NC_000021.9', '22': 'NC_000022.11', X: 'NC_000023.11', Y: 'NC_000024.10', MT: 'NC_012920.1' };
+const CHR38 = Object.fromEntries(Object.entries(NC38).map(([k, v]) => [v, k]));
+// Einheitliche Form {chr, start0, del, ins}: erst gemeinsames Ende, dann gemeinsamen Anfang kürzen (linksbündig)
+function trimmeAllel(chr, start0, del, ins) {
+  while (del.length && ins.length && del.at(-1) === ins.at(-1)) { del = del.slice(0, -1); ins = ins.slice(0, -1); }
+  while (del.length && ins.length && del[0] === ins[0]) { del = del.slice(1); ins = ins.slice(1); start0++; }
+  return `${chr}:${start0}:${del}:${ins}`;
+}
+function spdiSchluessel(spdi) {
+  const m = String(spdi || '').match(/^(NC_\d+\.\d+):(\d+):([ACGTN]*):([ACGTN]*)$/i);
+  if (!m || !CHR38[m[1]]) return null;
+  return trimmeAllel(CHR38[m[1]], +m[2], m[3].toUpperCase(), m[4].toUpperCase());
+}
+const allelSchluessel = a => a ? trimmeAllel(String(a.chr).replace(/^chr/i, '').toUpperCase().replace(/^M$/, 'MT'), a.pos - 1, a.ref.toUpperCase(), a.alt.toUpperCase()) : null;
+
+// Suchbegriffe in sinnvoller Reihenfolge: eingegebener Name, Name laut VEP, GRCh38-Position.
+function clinvarSuchbegriffe(eingabe, identitaet) {
+  const t = [], add = x => { if (x && !t.includes(x)) t.push(x); };
+  const inp = vepInput(eingabe);
+  if (inp && inp.kind === 'hgvs') {
+    const c = inp.h.split(':')[1];
+    if (inp.gene) add(`${inp.gene}[gene] AND ${c}[varname]`);
+    if (inp.transcript) { add(`${inp.transcript}:${c}`); add(`${inp.transcript.replace(/\.\d+$/, '')}:${c}`); }
+  }
+  if (inp && inp.kind === 'id') add(inp.id);
+  if (identitaet && identitaet.allele) {
+    if (identitaet.gene && /^c\./.test(identitaet.hgvsc || '')) add(`${identitaet.gene}[gene] AND ${identitaet.hgvsc}[varname]`);
+    const a = identitaet.allele, snv = a.ref.length === 1 && a.alt.length === 1;
+    add(snv ? `${a.chr}[chr] AND ${a.pos}[chrpos38]` : `${a.chr}[chr] AND ${a.pos}:${a.pos + Math.max(a.ref.length, a.alt.length) + 10}[chrpos38]`);
+  }
+  return t;
+}
+const CV_TITEL = /^(N[MR]_\d+)(?:\.(\d+))?\(([^)]+)\):(c\.\S+)/;
+function cvEintrag(x) {
+  const gc = x.germline_classification || x.clinical_significance || {};
+  return {
+    vcv: x.accession || '', version: x.accession_version || '', titel: x.title || '',
+    einstufung: gc.description || 'ohne Keimbahn-Einstufung', review: gc.review_status || '',
+    datum: String(gc.last_evaluated || '').slice(0, 10).replace(/\//g, '-'),
+    erkrankungen: (gc.trait_set || []).map(t => t.trait_name).filter(Boolean).slice(0, 3),
+    vcvKandidaten: x.accession ? [x.accession] : []
+  };
+}
+// json = Antwort von esummary (db=clinvar). allele = bestätigtes GRCh38-Allel oder null.
+// Ohne Allel nur Kandidaten mit genau dieser Bezeichnung (nicht übernommen, nur angezeigt).
+function werteClinvarNcbiAus(json, allele, eingabe) {
+  const res = json && json.result;
+  if (!res || !Array.isArray(res.uids)) return { status: 'fehler', eintraege: [], hinweis: 'ClinVar (NCBI) antwortete nicht verwertbar.' };
+  const recs = res.uids.map(u => res[u]).filter(x => x && !x.error);
+  const quelle = 'NCBI ClinVar (E-utilities)';
+  if (allele) {
+    const soll = allelSchluessel(allele);
+    const treffer = recs.filter(x => (x.variation_set || []).length === 1 && spdiSchluessel(x.variation_set[0].canonical_spdi) === soll).map(cvEintrag);
+    const andere = recs.length - treffer.length;
+    if (treffer.length === 1) return { status: 'ok', quelle, eintraege: treffer, andere, hinweis: `Direkt bei ClinVar gefunden (gleiches Allel ${alleleId(allele)}). Erkrankung, Reviewstatus und Datum prüfen. Nur Information, kein Kriterium.` };
+    if (treffer.length > 1) return { status: 'mehrdeutig', quelle, eintraege: treffer, andere, hinweis: `${treffer.length} ClinVar-Einträge für dasselbe Allel – alle angezeigt, keiner ausgewählt. Bitte in ClinVar prüfen.` };
+    return { status: 'nicht_gefunden', quelle, eintraege: [], andere, hinweis: andere ? `ClinVar kennt ${andere} ähnlich benannte Einträge, aber keinen für genau dieses Allel – nicht übernommen.` : 'Kein ClinVar-Eintrag für dieses Allel gefunden.' };
+  }
+  const inp = vepInput(eingabe);
+  if (!inp || inp.kind !== 'hgvs') return { status: 'nicht_gefunden', quelle, eintraege: [], hinweis: 'Ohne bestätigte Variante keine ClinVar-Zuordnung.' };
+  const c = inp.h.split(':')[1], tx = inp.transcript ? inp.transcript.replace(/\.\d+$/, '') : null;
+  const kand = recs.filter(x => {
+    const m = String(x.title || '').match(CV_TITEL);
+    return m && m[4] === c && (tx ? m[1] === tx : m[3] === inp.gene) && (x.variation_set || []).length === 1;
+  }).map(cvEintrag);
+  return kand.length
+    ? { status: 'teil', quelle, eintraege: [], kandidaten: kand, hinweis: `Variante nicht bestätigt: ${kand.length === 1 ? 'ein ClinVar-Eintrag trägt' : kand.length + ' ClinVar-Einträge tragen'} dieselbe Bezeichnung. Nur angezeigt, nicht zugeordnet – Allel und Transkript in ClinVar prüfen.` }
+    : { status: 'nicht_gefunden', quelle, eintraege: [], hinweis: 'Variante nicht bestätigt und kein ClinVar-Eintrag mit genau dieser Bezeichnung.' };
+}
+// Kurzer Text für einen ClinVar-Eintrag (VEP- oder NCBI-Herkunft)
+function clinvarText(x) {
+  const id = x.vcv ? x.vcv.replace(/^VCV0*/, 'VCV ') : x.rsid;
+  return `${x.einstufung} (${[id, x.review, x.datum].filter(Boolean).join(', ')})`;
 }
 
 // res = {status(HTTP), json}; erwartet = normalisierte Allel-ID
@@ -547,7 +625,7 @@ function bericht(f, b, meta) {
   if ((f.werte.af || f.werte.faf) && !(gn.status === 'ok' || gn.status === 'teil')) L.push(`  Häufigkeit: ${w('af')}  FAF95 ${w('faf')}  Homozygote ${w('hom')}`);
   L.push(`  REVEL ${w('revel')}  SpliceAI ${w('sai')}  AlphaMissense ${w('am')} (nur Information)`);
   const cv = f.src.clinvar || {};
-  L.push(`  ClinVar (nur Information): ${cv.eintraege && cv.eintraege.length ? cv.eintraege.map(x => x.einstufung + ' (' + x.rsid + ')').join('; ') : (cv.hinweis || '–')}`);
+  L.push(`  ClinVar (nur Information${cv.quelle ? ', ' + cv.quelle : ''}): ${cv.eintraege && cv.eintraege.length ? cv.eintraege.map(clinvarText).join('; ') : (cv.hinweis || '–')}`);
   L.push(`  Grenzwerte: BA1 ${f.grenzen.ba1.v} (${f.grenzen.ba1.src})  BS1 ${f.grenzen.bs1.v ?? 'nicht gesetzt'}${f.grenzen.bs1.src ? ' (' + f.grenzen.bs1.src + ')' : ''}`);
   L.push('', 'Kriterien:');
   const vor = b.vorschlaege;
@@ -583,7 +661,7 @@ const API = {
   ENGINE_VERSION, REGELWERK, STANDARD, LV, PTS, MISS, LOF, INFR, CSQ, INH, TOPICS, CRIT, C, staerken, KLASSEN, GRP, GNAME,
   BA1_AUSNAHMEN, ba1Ausnahme, KONFLIKTE,
   parseVcf, parseHgvs, vepInput, pruefeAllel, alleleId, parseAlleleId, kuerze, normalisiereMitReferenz,
-  waehleTranskript, werteVepAus, werteClinvarAus, werteGnomadAus, werteAbdeckungAus,
+  waehleTranskript, werteVepAus, werteClinvarAus, clinvarSuchbegriffe, werteClinvarNcbiAus, spdiSchluessel, allelSchluessel, clinvarText, werteGnomadAus, werteAbdeckungAus,
   neuerFall, wert, quelle, sicht, regeln, wirksam, konflikte, punkte, klasseAusPunkten, regeln2015, bewerten,
   bericht, statusText, fmt, csqName, zahl01
 };

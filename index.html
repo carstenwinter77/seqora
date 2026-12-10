@@ -444,7 +444,7 @@ function zeigeFall(){
   $('ba1').value=fall.grenzen.ba1.v??'';$('bs1').value=fall.grenzen.bs1.v??'';
   zeigeClinvar();chips();
 }
-function zeigeClinvar(){const c=fall.src.clinvar;$('d-clinvar').value=c&&c.eintraege&&c.eintraege.length?c.eintraege.map(x=>`${x.einstufung} (${x.rsid})`).join('; '):(c&&c.status!=='offen'?c.hinweis:'')}
+function zeigeClinvar(){const c=fall.src.clinvar;$('d-clinvar').value=c&&c.eintraege&&c.eintraege.length?c.eintraege.map(E.clinvarText).join('; '):(c&&c.status!=='offen'?c.hinweis:'')}
 function chips(){
   const csq=fall.werte.csq?.v||'';
   chipRow($('csqChips'),CSQ,csq,x=>{if(csq===x)delete fall.werte.csq;else fall.werte.csq={v:x,src:'manuell'};update()});
@@ -505,7 +505,7 @@ async function getJson(url,opt={},signal,tries=2){
       if((r.status===429||r.status>=500)&&i<tries-1){clearTimeout(t);await new Promise(z=>setTimeout(z,1500*(i+1)));if(signal?.aborted)throw new DOMException('abgebrochen','AbortError');continue}
       const txt=await r.text();clearTimeout(t);let j=null;try{j=JSON.parse(txt)}catch{}
       return{status:r.status,ok:r.ok,json:j}}
-    catch(e){clearTimeout(t);if(signal?.aborted)throw new Error('abgebrochen');if(i===tries-1)throw new Error(e.name==='AbortError'?'Zeitüberschreitung':'keine Verbindung')}
+    catch(e){clearTimeout(t);if(signal?.aborted)throw new Error('abgebrochen');if(i===tries-1)throw new Error(e.name==='AbortError'?'Zeitüberschreitung':'keine Verbindung');await new Promise(z=>setTimeout(z,1500))}
     finally{signal?.removeEventListener('abort',ab)}
   }
 }
@@ -517,6 +517,45 @@ async function referenzNormalisieren(a0,signal){
   const r=await getJson(`${ENS}/sequence/region/human/${a.chr}:${start}..${a.pos-1}:1?content-type=application/json`,{},signal);
   if(!r.ok||typeof r.json?.seq!=='string')return{ok:false,grund:'Referenzsequenz nicht abrufbar.'};
   return E.normalisiereMitReferenz(a,r.json.seq,start);
+}
+// ClinVar direkt bei NCBI suchen (Rückfall, wenn VEP keinen Eintrag für das Allel liefert).
+// Gesendet wird nur die Variantenbezeichnung bzw. GRCh38-Position. Ergebnis nur bei exakt gleichem Allel.
+const EUTILS='https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
+async function sucheClinvar(eingabe,identitaet,signal){
+  const begriffe=E.clinvarSuchbegriffe(eingabe,identitaet);
+  if(!begriffe.length)return null;
+  const pause=()=>new Promise(z=>setTimeout(z,350)); // NCBI: höchstens 3 Anfragen je Sekunde
+  const gesehen=new Set();let letzt=null;
+  for(const t of begriffe){
+    const s=await getJson(`${EUTILS}/esearch.fcgi?db=clinvar&retmode=json&retmax=200&term=${encodeURIComponent(t)}`,{},signal);
+    if(!s.ok||!s.json?.esearchresult)throw new Error(`HTTP ${s.status}`);
+    const neu=(s.json.esearchresult.idlist||[]).filter(x=>!gesehen.has(x));neu.forEach(x=>gesehen.add(x));
+    await pause();
+    if(!neu.length)continue;
+    const r=await getJson(`${EUTILS}/esummary.fcgi?db=clinvar&retmode=json&id=${neu.slice(0,200).join(',')}`,{},signal);
+    if(!r.ok)throw new Error(`HTTP ${r.status}`);
+    const e=E.werteClinvarNcbiAus(r.json,identitaet?.allele||null,eingabe);
+    if(e.status==='fehler')throw new Error(e.hinweis);
+    e.suchbegriff=t;
+    if(e.status==='ok'||e.status==='mehrdeutig'||e.status==='teil')return e;
+    letzt=e;await pause();
+  }
+  return letzt||{status:'nicht_gefunden',quelle:'NCBI ClinVar (E-utilities)',eintraege:[],hinweis:identitaet?'Kein ClinVar-Eintrag für dieses Allel gefunden.':'Kein ClinVar-Eintrag mit genau dieser Bezeichnung.'};
+}
+async function ladeClinvar(f,identitaet,signal){
+  const aktiv=()=>f===fall&&!signal.aborted;
+  const vorher=f.src.clinvar&&f.src.clinvar.status!=='offen'?f.src.clinvar:null;
+  st('ClinVar wird direkt bei NCBI gesucht …',null,f);
+  let e;
+  try{e=await sucheClinvar(f.input,identitaet,signal)}
+  catch(x){if(!aktiv())return;
+    f.src.clinvar={...(vorher||{eintraege:[]}),status:vorher?.status==='nicht_gefunden'||!vorher?'teil':vorher.status,hinweis:`${vorher?.hinweis?vorher.hinweis+' ':''}Suche direkt bei ClinVar (NCBI) fehlgeschlagen: ${x.message}.`,zeit:jetzt()};
+    st(`ClinVar (NCBI): ${x.message}.`,'err',f);zeigeFall();return}
+  if(!aktiv()||!e)return;
+  f.src.clinvar={...e,zeit:jetzt()};
+  const liste=e.eintraege.length?e.eintraege:(e.kandidaten||[]);
+  st(`ClinVar (NCBI): ${e.hinweis}${liste.length?' '+liste.map(E.clinvarText).join('; '):''}`,e.status==='ok'?'ok':(e.status==='nicht_gefunden'?null:'err'),f);
+  zeigeFall();
 }
 function ladeKnopf(an){$('load').disabled=an;$('load').textContent=an?'Lädt …':'Variante auflösen'}
 async function load(){
@@ -543,11 +582,11 @@ async function ladeFall(f,signal){
     if(inp.kind==='region'){const v=inp.v;r=await getJson(`${ENS}/vep/human/region`,{method:'POST',headers:H,body:JSON.stringify({variants:[`${v.chr} ${v.pos} . ${v.ref} ${v.alt} . . .`],...opts})},signal)}
     else if(inp.kind==='id')r=await getJson(`${ENS}/vep/human/id`,{method:'POST',headers:H,body:JSON.stringify({ids:[inp.id],...opts})},signal);
     else r=await getJson(`${ENS}/vep/human/hgvs`,{method:'POST',headers:H,body:JSON.stringify({hgvs_notations:[inp.h],...opts})},signal);
-  }catch(e){if(!aktiv())return;f.src.vep={status:'fehler',hinweis:e.message,zeit:jetzt()};st(`Ensembl VEP: ${e.message}. Ohne bestätigte Variante keine Einstufung.`,'err',f);return}
+  }catch(e){if(!aktiv())return;f.src.vep={status:'fehler',hinweis:e.message,zeit:jetzt()};st(`Ensembl VEP: ${e.message}. Ohne bestätigte Variante keine Einstufung.`,'err',f);if(inp.kind==='hgvs')await ladeClinvar(f,null,signal);return}
   if(!aktiv())return;
   const vep=r.ok?E.werteVepAus(r.json,inp):{status:'fehler',hinweis:(r.json&&r.json.error)||('HTTP '+r.status)};
   f.src.vep={status:vep.status,hinweis:vep.hinweis||(vep.hinweise||[]).join(' '),zeit:jetzt(),quelle:'rest.ensembl.org'};
-  if(vep.status!=='ok'){st(`Ensembl VEP: ${vep.hinweis}`,'err',f);return}
+  if(vep.status!=='ok'){st(`Ensembl VEP: ${vep.hinweis}`,'err',f);if(inp.kind==='hgvs')await ladeClinvar(f,null,signal);return}
   // 2. Allel ausrichten (wie gnomAD) und gegen die Eingabe prüfen
   const roh=inp.kind==='region'?inp.v:vep.allele;
   let n;try{n=await referenzNormalisieren(roh,signal)}catch(e){if(!aktiv())return;n={ok:false,grund:e.message}}
@@ -563,11 +602,12 @@ async function ladeFall(f,signal){
   f.status='bestaetigt';
   const W=(k,v)=>{if(v!==null&&v!==undefined&&v!=='')f.werte[k]={v,src:'vep'};else delete f.werte[k]};
   W('gene',vep.gene);W('hgvsc',vep.hgvsc);W('hgvsp',vep.hgvsp);W('csq',vep.csq);W('revel',vep.revel);W('sai',vep.sai);W('am',vep.am);
-  f.src.clinvar={...vep.clinvar,zeit:jetzt()};
+  f.src.clinvar={...vep.clinvar,quelle:'Ensembl VEP',zeit:jetzt()};
   zeigeFall();
   st(`Ensembl VEP: ${aid} · ${vep.transcript}${vep.mane?' (MANE Select)':''} · ${E.csqName(vep.csq)} · ${['REVEL','SpliceAI','AlphaMissense'].filter((x,i)=>[vep.revel,vep.sai,vep.am][i]!==null).join(', ')||'keine Scores'}.`,'ok',f);
   for(const h of vep.hinweise)st('Hinweis: '+h,null,f);
   update();
+  if(vep.clinvar.status!=='ok'){await ladeClinvar(f,f.identitaet,signal);if(!aktiv())return;update()}
   // 3. gnomAD für genau dieses Allel
   st('gnomAD v4 wird abgefragt …',null,f);f.src.gnomad={status:'laedt'};
   const GQ=`query($id:String,$rs:String){variant(variantId:$id,rsid:$rs,dataset:gnomad_r4){variant_id rsids flags exome{filters} genome{filters}
@@ -664,6 +704,7 @@ const HELP={
 v:['Variante',`<p>Eingabe der Variante. Die App versteht: Gen mit c. (<code>BRCA1:c.181T>G</code>), Transkript mit c. (<code>NM_007294.4:c.181T>G</code>), eine Position auf GRCh38 (<code>17-43106487-A-C</code>) oder eine rsID.</p>
 <p><b>„Variante auflösen“</b> übermittelt die eingegebene Variante an zwei öffentliche Forschungsdatenbanken und füllt Quellen und Werte in der Übersicht automatisch aus:</p><ol>
 <li><b>Ensembl</b> (European Bioinformatics Institute, EMBL-EBI) – über den Variant Effect Predictor (rest.ensembl.org) werden Gen, HGVS-Bezeichnung und Art der Variante bestimmt, ausgewertet auf dem MANE-Select-Transkript. Zusätzlich liefert Ensembl drei Vorhersagewerte: <b>REVEL</b> schätzt, ob ein Aminosäureaustausch schädlich ist; <b>SpliceAI</b> schätzt, ob die Variante das Spleißen beeinträchtigt; <b>AlphaMissense</b> dient nur zur Information. Die ClinVar-Einstufung wird ebenfalls nur informativ angezeigt.</li>
+<li><b>ClinVar</b> (NCBI) – findet Ensembl keinen ClinVar-Eintrag für das Allel, sucht die App direkt bei ClinVar: zuerst mit der eingegebenen Bezeichnung (z. B. BRCA1:c.181T>G oder NM_007294.4:c.181T>G, auch ohne Transkriptversion), dann mit der Bezeichnung laut Ensembl und zuletzt mit der GRCh38-Position. Übernommen wird nur ein Eintrag für genau dasselbe Allel; gibt es mehrere, werden alle angezeigt und keiner ausgewählt. Gesendet wird nur die Variante.</li>
 <li><b>gnomAD v4</b> (Broad Institute, gnomad.broadinstitute.org) – zeigt, wie häufig die Variante bei rund 807.000 Personen vorkommt (730.947 Exome und 76.215 Genome; Personen mit schweren pädiatrischen Erkrankungen sind nicht enthalten). Daraus leiten sich die Häufigkeitskriterien BA1, BS1 und PM2 ab. Indels werden vor der Abfrage links ausgerichtet, wie gnomAD sie speichert. Übernommen wird nur ein Treffer für genau dieses Allel. Wird es nicht gefunden, prüft die App die rsID und übernimmt den Treffer nur, wenn er nach Ausrichtung dasselbe Allel ist; zusätzlich wird die Abdeckung der Position abgefragt.</li></ol>
 <p><b>Bestätigung:</b> Erst nach erfolgreichem Abruf gilt die Variante als bestätigt (Allel auf GRCh38, Transkript mit Version). Ohne Bestätigung zeigt die App keine Einstufung. Jede Änderung der Eingabe beginnt einen neuen Fall; Werte und Antworten des vorherigen Falls werden verworfen, laufende Abrufe abgebrochen.</p>
 <p>Übertragen wird ausschließlich die Variante, keine Patientendaten.</p>
@@ -746,6 +787,7 @@ applySet();
 // REGEL: Jede Änderung an der App bekommt hier oben einen neuen Eintrag (neueste zuerst)
 // und denselben Eintrag in CHANGELOG.md. Auch umgesetzte Vorschläge aus „Änderung vorschlagen“.
 const CHANGELOG=[
+ {v:'0.10.0',d:'10.12.2026',items:['Fehlende ClinVar-Treffer: Findet Ensembl keinen ClinVar-Eintrag, sucht die App jetzt direkt bei ClinVar (NCBI) – mit der eingegebenen Bezeichnung (Gen oder NM-Nummer mit c.-Angabe, auch ohne Transkriptversion), der Bezeichnung laut Ensembl und der GRCh38-Position. Übernommen wird nur ein Eintrag für genau dasselbe Allel (Abgleich über die SPDI von ClinVar); mehrere Einträge werden alle angezeigt, keiner wird ausgewählt.','Die ClinVar-Karte zeigt Einstufung, VCV-Nummer, Reviewstatus, Datum und Erkrankung mit Link. Lässt sich die Variante nicht bestätigen, werden ClinVar-Einträge mit genau der eingegebenen Bezeichnung nur als Hinweis gelistet. Gesendet wird nur die Variante.']},
  {v:'0.9.0',d:'08.12.2026',items:['„Fragen an die Fachperson“ oben rechts: offene fachliche Entscheidungen (PM2-Abdeckung, Widerspruch nach Tabelle 5, BA1-Kennzahl, Krankheitsprofile, PVS1) direkt in der App beantworten. Die Antworten werden öffentlich als GitHub-Issue gespeichert, Entwürfe bleiben bis zum Absenden im Browser.']},
  {v:'0.8.0',d:'08.12.2026',items:['Neue Oberfläche als Kurationsarbeitsplatz: oben die Variante mit bestätigter Identität (Gen, c./p., Transkript, GRCh38-Position) sowie Erkrankung, Erbgang und Regelprofil („Profil anzeigen“).','Drei Ansichten: Übersicht (Quellenkarten für Ensembl VEP, gnomAD und ClinVar mit Status, Release, Abrufzeit und „Erneut abrufen“), ACMG-Evidenz (Tabelle statt Fragenliste) und Bericht (Vorschau des Kurationsentwurfs mit Notiz und Verlauf).','Evidenztabelle nach Bereichen mit Filter Alle / Zu prüfen / Angerechnet / Konflikte. Eine Zeile öffnet Beleg, Vorschlag, Entscheidung (Erfüllt mit Stärke, Nicht erfüllt, Nicht anwendbar, Offen) und Begründung. Abweichung vom Vorschlag braucht eine Begründung.','Ergebnisleiste rechts immer sichtbar: rechnerischer Vorschlag oder „Bewertung ausstehend“ mit Gründen, Kurationsstatus „Entwurf“, offene Prüfpunkte mit „Nächsten offenen Punkt öffnen“ und die tatsächlich gewerteten Kriterien.','Fällt eine Quelle aus, steht bei den betroffenen Kriterien „Offen, Daten fehlen“ statt einer negativen Aussage. Ändert sich Erkrankung oder Erbgang, werden bisherige Entscheidungen zum erneuten Prüfen markiert.','Schmales Fenster und Handy: kompakter Status oben, Evidenzzeilen als Karten. Tastatur: Tabs mit Pfeiltasten, Fokus bleibt nach jeder Entscheidung.']},
  {v:'0.7.1',d:'08.12.2026',items:['Bericht nennt auch bewusst nicht gewertete Kriterien (nicht erfüllt, nicht anwendbar) mit Begründung. Sperrhinweis nennt „Variante auflösen“.']},
