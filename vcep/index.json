@@ -1,0 +1,7 @@
+{
+ "quelle": "ClinGen Criteria Specification Registry (CSpec)",
+ "url": "https://cspec.clinicalgenome.org/",
+ "abgerufen": null,
+ "hinweis": "Noch nicht abgerufen. Wird von tools/cspec-import.js bzw. der GitHub Action „VCEP-Profile aktualisieren“ gefüllt.",
+ "gene": {}
+}

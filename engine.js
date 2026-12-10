@@ -15,7 +15,7 @@
 (function (root) {
 'use strict';
 
-const ENGINE_VERSION = '1.3.0';
+const ENGINE_VERSION = '1.4.0';
 const REGELWERK = {
   id: 'allgemein',
   version: '2026-12-10',
@@ -70,7 +70,12 @@ const TOPICS = [
 const CRIT = TOPICS.flatMap(([, qs]) => qs.map(([id, side, def, text, rel]) => ({ id, side, def, text, rel: rel || (() => true) })));
 const C = id => CRIT.find(c => c.id === id);
 // Wählbare Stärken je Kriterium (Anzeige); Erweiterung über Profil vorgesehen
-function staerken(id) { const c = C(id); if (!c) return []; if (id === 'BA1') return ['SA']; return c.side === 'P' ? ['P', 'M', 'S', 'VS'] : ['P', 'M', 'S']; }
+function staerken(id, f) {
+  const c = C(id); if (!c) return [];
+  const r = f ? vcepRegel(f, id) : null;
+  if (r && r.erlaubt && r.erlaubt.length) return [...r.erlaubt].reverse();
+  if (id === 'BA1') return ['SA']; return c.side === 'P' ? ['P', 'M', 'S', 'VS'] : ['P', 'M', 'S'];
+}
 
 // ---------- BA1-Ausnahmeliste ----------
 // Ghosh et al. 2018 (PMID 30311383), Tabelle 1. Koordinaten dort GRCh37; hier GRCh38,
@@ -100,6 +105,44 @@ const STANDARD = {
   pm2Benigne: 2,      // ab so vielen benignen Kriterien wird PM2 nicht gewertet (Festlegung der Fachperson, 10.12.2026)
 };
 const FESTLEGUNG = 'Festlegung der Fachperson vom 10.12.2026';
+
+// ---------- Genspezifische Profile (ClinGen VCEP, CSpec-Register) ----------
+// Profile liegen als JSON in vcep/ (tools/cspec-import.js). Der Fall speichert eine Kopie des
+// verwendeten Profils (f.vcep), damit die Bewertung später nachvollziehbar bleibt.
+// Angewendet werden: anwendbare Stärken je Kriterium und die Häufigkeitsgrenzen BA1, BS1, PM2,
+// soweit sie eindeutig aus dem VCEP-Text gelesen wurden. Alles Weitere steht als Originaltext bei den Kriterien.
+const VCEP_ST = ['SA', 'VS', 'S', 'M', 'P'];
+// Profile für ein Gen aus vcep/index.json: freigegebene zuerst, dann höchste Version
+function vcepKandidaten(index, gen) {
+  const l = (index && index.gene && index.gene[gen]) || [];
+  const frei = x => /released/i.test(x.status) ? 0 : 1;
+  const ver = x => String(x.version).split('.').map(Number);
+  return [...l].sort((a, b) => frei(a) - frei(b) || (ver(b)[0] - ver(a)[0]) || ((ver(b)[1] || 0) - (ver(a)[1] || 0)));
+}
+// Aktives Profil des Falls (nur wenn es zum bestätigten Gen passt und nicht abgeschaltet ist)
+function profil(f) {
+  const p = f && f.vcep, g = f && f.identitaet && f.identitaet.gene;
+  return p && !f.kontext.vcepAus && g && (p.gene || []).includes(g) ? p : null;
+}
+const profilName = p => `${p.vcep || p.titel} ${p.id} v${p.version}`;
+// Regel eines Kriteriums im Profil: erlaubt = anwendbare Stärken (leer = nicht anwendbar), null = keine Angabe im Profil
+function vcepRegel(f, id) {
+  const p = profil(f); if (!p) return null;
+  const k = p.kriterien && p.kriterien[id];
+  return k ? { erlaubt: VCEP_ST.filter(l => l in k), texte: k, profil: p } : { erlaubt: null, texte: {}, profil: p };
+}
+// Wirksame Grenzwerte: manuell vor VCEP vor allgemeinem Standard
+function grenzwerte(f) {
+  const p = profil(f), pg = (p && p.grenzen) || {}, n = p ? profilName(p) : '';
+  const ok = x => x && istZahl(x.v);
+  const ba1 = f.grenzen.ba1.src === 'manuell' ? { v: f.grenzen.ba1.v, src: 'manuell' }
+    : ok(pg.ba1) && pg.ba1.v > 0 ? { v: pg.ba1.v, src: 'vcep', text: pg.ba1.text, name: n } : { v: f.grenzen.ba1.v, src: 'standard' };
+  const bs1 = f.grenzen.bs1.v !== null ? { v: f.grenzen.bs1.v, src: 'manuell' }
+    : ok(pg.bs1) && pg.bs1.v > 0 ? { v: pg.bs1.v, src: 'vcep', text: pg.bs1.text, name: n } : { v: null, src: null };
+  const pm2 = ok(pg.pm2) ? { v: pg.pm2.v, src: 'vcep', text: pg.pm2.text, name: n } : { v: STANDARD.pm2, src: 'festlegung' };
+  return { ba1, bs1, pm2 };
+}
+const prozent = v => v === 0 ? '0 %' : (v * 100).toLocaleString('de-DE', { maximumSignificantDigits: 3 }) + ' %';
 
 // ---------- PVS1-Entscheidungsbaum (Abou Tayoun 2018, ClinGen SVI) ----------
 // Knoten: Frage mit Antworten; jede Antwort führt zum nächsten Knoten (weiter) oder zu einem Ergebnis (lvl).
@@ -451,7 +494,7 @@ function neuerFall(input, rev) {
     modus: 'fall',                      // 'fall' | 'beispiel'
     status: 'entwurf',                  // 'entwurf' | 'bestaetigt'
     identitaet: null,                   // {assembly, allele, alleleId, transcript, ensembl, gene, hgvsc, hgvsp, csq}
-    kontext: { erkrankung: '', inh: '' },
+    kontext: { erkrankung: '', inh: '', vcepAus: false },
     src: {
       vep: { status: 'offen' }, gnomad: { status: 'offen' }, clinvar: { status: 'offen' }
     },
@@ -459,6 +502,7 @@ function neuerFall(input, rev) {
     grenzen: { ba1: { v: STANDARD.ba1, src: 'standard' }, bs1: { v: null, src: null } },
     entscheidungen: {},                 // id → {lvl:'off'|'P'|'M'|'S'|'VS'|'SA', why:''}
     pvs1: {},                           // Antworten im PVS1-Entscheidungsbaum: Knoten-ID → Antwort
+    vcep: null,                         // Kopie des genspezifischen Profils (ClinGen VCEP) oder null
     konfliktNotizen: {},                // Konflikt-ID → Begründung
     notiz: ''
   };
@@ -483,7 +527,8 @@ function regeln(f) {
 
   // --- Häufigkeit ---
   const fv = faf !== null ? faf : af, fl = faf !== null ? 'FAF95' : 'höchste Gruppenfrequenz';
-  const ba1 = f.grenzen.ba1.v;
+  const gw = grenzwerte(f), gq = x => x.src === 'manuell' ? ' (Grenzwert manuell gesetzt)' : x.src === 'vcep' ? ` (Grenzwert laut ${x.name})` : '';
+  const ba1 = gw.ba1.v;
   const ausnahme = f.identitaet ? ba1Ausnahme(f.identitaet.alleleId) : null;
   if (fv !== null && ba1 !== null && fv > ba1) {
     const an = faf !== null ? gn.fafAN : (gn.grpmax && gn.grpmax.an);
@@ -491,31 +536,32 @@ function regeln(f) {
     else if (!freqAusGnomad || !bestaetigt) B('BA1', `${fl} ${fmt(fv)} > ${ba1} – Wert nicht aus einem bestätigten gnomAD-Abruf. BA1 bitte selbst prüfen (Population, Kennzahl, mindestens ${STANDARD.ba1MinAN} Allele).`);
     else if (gn.filter && (gn.filter.exome.length || gn.filter.genome.length || gn.filter.flags.length)) B('BA1', `${fl} ${fmt(fv)} > ${ba1}, aber gnomAD meldet Filter/Hinweise (${[...gn.filter.exome, ...gn.filter.genome, ...gn.filter.flags].join(', ')}). BA1 bitte selbst prüfen.`);
     else if (!istZahl(an) || an < STANDARD.ba1MinAN) B('BA1', `${fl} ${fmt(fv)} > ${ba1}, aber Allelzahl der Gruppe ${an ?? 'unbekannt'} < ${STANDARD.ba1MinAN}. BA1 nicht automatisch.`);
-    else vor.BA1 = { lvl: 'SA', why: `${fl} ${fmt(fv)} > ${ba1}${f.grenzen.ba1.src === 'manuell' ? ' (Grenzwert manuell gesetzt)' : ''} (gnomAD, ${an} Allele in der Gruppe)`, quelle: 'gnomad' };
+    else vor.BA1 = { lvl: 'SA', why: `${fl} ${fmt(fv)} > ${ba1}${gq(gw.ba1)} (gnomAD, ${an} Allele in der Gruppe)`, quelle: 'gnomad' };
   }
-  const bs1 = f.grenzen.bs1.v;
+  const bs1 = gw.bs1.v;
   if (!vor.BA1 && fv !== null) {
     if (bs1 === null) { if (fv > 0) B('BS1', `${fl} ${fmt(fv)}. BS1 braucht einen krankheitsspezifischen Grenzwert (unter „Weitere Angaben“) – ohne ihn kein BS1-Vorschlag.`); }
     else if (fv > bs1) {
-      if (freqAusGnomad && bestaetigt && f.kontext.erkrankung) vor.BS1 = { lvl: 'S', why: `${fl} ${fmt(fv)} > ${bs1} (Grenzwert für „${f.kontext.erkrankung}“, manuell gesetzt)`, quelle: 'gnomad' };
+      if (freqAusGnomad && bestaetigt && gw.bs1.src === 'vcep') vor.BS1 = { lvl: 'S', why: `${fl} ${fmt(fv)} > ${bs1}${gq(gw.bs1)}`, quelle: 'gnomad' };
+      else if (freqAusGnomad && bestaetigt && f.kontext.erkrankung) vor.BS1 = { lvl: 'S', why: `${fl} ${fmt(fv)} > ${bs1} (Grenzwert für „${f.kontext.erkrankung}“, manuell gesetzt)`, quelle: 'gnomad' };
       else B('BS1', `${fl} ${fmt(fv)} > ${bs1} – für einen Vorschlag braucht es bestätigte gnomAD-Daten und die Angabe der Erkrankung.`);
     }
   }
-  const pm2 = STANDARD.pm2, pm2T = '0,002 %';
+  const pm2 = gw.pm2.v, pm2T = prozent(pm2), pm2Q = gw.pm2.src === 'vcep' ? gw.pm2.name : FESTLEGUNG;
   if (gn.status === 'nicht_gefunden') {
     const cov = gn.abdeckung;
     const c = cov ? [cov.exome && `Exom Ø ${cov.exome.mean.toFixed(0)}×`, cov.genome && `Genom Ø ${cov.genome.mean.toFixed(0)}×`].filter(Boolean).join(', ') : 'Abdeckung nicht abrufbar';
     if (bestaetigt && cov) {
-      vor.PM2 = { lvl: 'P', why: `Fehlt in gnomAD v4 (exakte Abfrage, ${c}); Grenzwert unter ${pm2T} (${FESTLEGUNG})`, quelle: 'gnomad' };
+      vor.PM2 = { lvl: 'P', why: `Fehlt in gnomAD v4 (exakte Abfrage, ${c}); ${pm2 === 0 ? 'Vorgabe: fehlt in gnomAD' : 'Grenzwert unter ' + pm2T} (${pm2Q})`, quelle: 'gnomad' };
       B('PM2', 'Eine Mindestabdeckung für PM2 ist noch nicht festgelegt. Abdeckung an der Position bitte selbst prüfen.');
     } else B('PM2', `Fehlt in gnomAD v4 (exakte Abfrage, ${c}). ${cov ? 'Variante noch nicht bestätigt' : 'Ohne Abdeckungsdaten'} kein automatischer PM2-Vorschlag – bitte selbst entscheiden.`);
   } else if (gn.status === 'fehler' || gn.status === 'teil') {
     B('PM2', 'gnomAD-Daten fehlen oder sind unvollständig – daraus folgt kein PM2.');
   } else if (af !== null && afSrc === 'gnomad' && gn.status === 'ok' && af < pm2) {
-    if (bestaetigt) vor.PM2 = { lvl: 'P', why: `Höchste Gruppenfrequenz ${fmt(af)} unter ${pm2T} (${FESTLEGUNG})`, quelle: 'gnomad' };
+    if (bestaetigt) vor.PM2 = { lvl: 'P', why: `Höchste Gruppenfrequenz ${fmt(af)} unter ${pm2T} (${pm2Q})`, quelle: 'gnomad' };
     else B('PM2', `Höchste Gruppenfrequenz ${fmt(af)} unter ${pm2T}, Variante aber noch nicht bestätigt.`);
   } else if (af !== null && f.kontext.inh === 'AR' && af <= 0.0001 && afSrc === 'gnomad') {
-    B('PM2', `Rezessiv, höchste Gruppenfrequenz ${fmt(af)} (über ${pm2T}). PM2 unterstützend möglich – Schwelle krankheitsspezifisch prüfen.`);
+    B('PM2', `Rezessiv, höchste Gruppenfrequenz ${fmt(af)}${pm2 === 0 ? '' : ' (über ' + pm2T + ')'}. PM2 unterstützend möglich – Schwelle krankheitsspezifisch prüfen.`);
   } else if (afSrc === 'manuell' && af === 0) {
     B('PM2', 'Häufigkeit 0 manuell eingetragen – kein belegtes Nichtvorkommen, daher kein PM2-Vorschlag.');
   } else if (afSrc === 'manuell' && af !== null && af < pm2) {
@@ -562,6 +608,17 @@ function regeln(f) {
   }
   if (pp3) vor.PP3 = { ...pp3, quelle: quelle(f, 'revel') || quelle(f, 'sai') };
   if (bp4) vor.BP4 = { ...bp4, quelle: quelle(f, 'revel') || quelle(f, 'sai') };
+
+  // --- Genspezifisches Profil: nur Stärken vorschlagen, die das VCEP vorsieht ---
+  for (const [id, s] of Object.entries(vor)) {
+    const r = vcepRegel(f, id); if (!r || !r.erlaubt) continue;
+    const pn = profilName(r.profil);
+    if (!r.erlaubt.length) { delete vor[id]; B(id, `Laut ${pn} nicht anwendbar. Vorschlag ${LV[s.lvl]} entfällt (${s.why}).`); continue; }
+    if (r.erlaubt.includes(s.lvl)) continue;
+    const kleiner = r.erlaubt.filter(l => RANG[l] && RANG[s.lvl] && RANG[l] <= RANG[s.lvl]).sort((a, b) => RANG[b] - RANG[a])[0];
+    if (kleiner) vor[id] = { ...s, lvl: kleiner, why: `${s.why}; auf ${LV[kleiner]} begrenzt (${pn})` };
+    else { delete vor[id]; B(id, `Vorschlag ${LV[s.lvl]} ist laut ${pn} nicht vorgesehen (dort: ${r.erlaubt.map(l => LV[l]).join(', ')}). Bitte selbst prüfen.`); }
+  }
   return { vorschlaege: vor, beobachtungen: beo };
 }
 
@@ -654,11 +711,16 @@ function bewerten(f) {
   if (f.input && !f.kontext.inh) sperren.push('Erbgang angeben (auch „unbekannt“ ist möglich).');
   for (const [id, m] of Object.entries(f.entscheidungen)) {
     const c = C(id); if (!c || !m || !m.lvl || m.lvl === 'off' || m.lvl === 'SA') continue;
-    if (RANG[m.lvl] > RANG[c.def] && String(m.why || '').trim().length < 5) sperren.push(`${id} ${LV[m.lvl]} liegt über der Standardstärke (${LV[c.def]}) – Begründung angeben.`);
+    const r = vcepRegel(f, id), begr = String(m.why || '').trim().length >= 5;
+    if (r && r.erlaubt && !r.erlaubt.includes(m.lvl)) { if (!begr) sperren.push(`${id} ${LV[m.lvl]} ist laut ${profilName(r.profil)} nicht vorgesehen – Begründung angeben.`); }
+    else if (RANG[m.lvl] > RANG[c.def] && !(r && r.erlaubt) && !begr) sperren.push(`${id} ${LV[m.lvl]} liegt über der Standardstärke (${LV[c.def]}) – Begründung angeben.`);
   }
   for (const k of kon) if (!k.geloest) sperren.push(k.art === 'exklusiv' ? `Konflikt ${k.kriterien.join(' + ')}: ${k.text} Eines davon abwählen.` : `Konflikt ${k.kriterien.join(' + ')}: ${k.text}`);
   if (f.input && !Object.keys(e).length && !sperren.length) sperren.push('Noch keine Kriterien bewertet.');
   if (f.grenzen.ba1.src === 'manuell') hinweise.push(`BA1-Grenzwert manuell auf ${f.grenzen.ba1.v} gesetzt (Standard ${STANDARD.ba1}).`);
+  const p = profil(f);
+  if (p) hinweise.push(`Genspezifisches Profil: ${profilName(p)} (ClinGen CSpec). Angewendet: anwendbare Stärken${['ba1', 'bs1', 'pm2'].some(k => p.grenzen && p.grenzen[k] && istZahl(p.grenzen[k].v)) ? ' und Häufigkeitsgrenzen' : ''}. Weitere Vorgaben des VCEP stehen als Originaltext bei den Kriterien und sind selbst zu prüfen.`);
+  else if (f.vcep && f.kontext.vcepAus) hinweise.push(`Genspezifisches Profil ${profilName(f.vcep)} wurde bewusst nicht angewendet.`);
   if (f.modus === 'beispiel') hinweise.push('BEISPIEL mit fiktiven Werten – kein realer Befund.');
   return {
     status: sperren.length ? 'ausstehend' : 'berechnet',
@@ -678,13 +740,14 @@ function bericht(f, b, meta) {
   const L = [];
   if (f.modus === 'beispiel') L.push('*** BEISPIEL MIT FIKTIVEN WERTEN – KEIN BEFUND ***');
   if (b.status !== 'berechnet') L.push('*** ENTWURF – KEINE EINSTUFUNG ***');
-  L.push('Seqora – ACMG/AMP-Klassifizierung', `Erstellt: ${meta.zeit || new Date().toLocaleString('de-DE')} · App ${meta.appVersion || '–'} · Logik ${ENGINE_VERSION} · Regelwerk ${REGELWERK.id} ${REGELWERK.version}`, '');
+  L.push('Seqora – ACMG/AMP-Klassifizierung', `Erstellt: ${meta.zeit || new Date().toLocaleString('de-DE')} · App ${meta.appVersion || '–'} · Logik ${ENGINE_VERSION} · Regelwerk ${REGELWERK.id} ${REGELWERK.version}${profil(f) ? ' + ' + profil(f).id + ' v' + profil(f).version : ''}`, '');
   L.push(`Eingabe: ${f.input || '–'}`);
   if (id) {
     L.push(`Allel: ${id.assembly} ${id.alleleId}`, `Transkript: ${id.transcript}${id.ensembl && id.ensembl !== id.transcript ? ' (' + id.ensembl + ')' : ''}`, `Gen: ${id.gene || '–'}  c.: ${id.hgvsc || '–'}  p.: ${id.hgvsp || '–'}`, `Art: ${csqName(id.csq)} (Ensembl VEP)`);
   } else L.push('Allel: nicht bestätigt', `Gen: ${w('gene')}  c.: ${w('hgvsc')}  p.: ${w('hgvsp')}`, `Art: ${f.werte.csq ? csqName(f.werte.csq.v) + ' [' + (SRC[f.werte.csq.src] || '') + ']' : '–'}`);
   L.push(`Erkrankung: ${f.kontext.erkrankung || '–'}  Erbgang: ${(INH.find(x => x[0] === f.kontext.inh) || [, 'nicht angegeben'])[1]}`);
-  L.push(`Regelwerk: ${REGELWERK.name}. ${REGELWERK.hinweis}`, '');
+  const vp = profil(f);
+  L.push(vp ? `Regelwerk: ${REGELWERK.name}, dazu genspezifisch ${vp.titel || vp.vcep} (Version ${vp.version}, ${vp.status}${vp.stand ? ', Stand ' + vp.stand.slice(0, 10) : ''}; ${vp.url}).` : `Regelwerk: ${REGELWERK.name}. ${REGELWERK.hinweis}`, '');
   const gn = f.src.gnomad || {};
   L.push('Daten:');
   L.push(`  Ensembl VEP: ${statusText(f.src.vep)}`);
@@ -693,7 +756,8 @@ function bericht(f, b, meta) {
   L.push(`  REVEL ${w('revel')}  SpliceAI ${w('sai')}  AlphaMissense ${w('am')} (nur Information)`);
   const cv = f.src.clinvar || {};
   L.push(`  ClinVar (nur Information${cv.quelle ? ', ' + cv.quelle : ''}): ${cv.eintraege && cv.eintraege.length ? cv.eintraege.map(clinvarText).join('; ') : (cv.hinweis || '–')}`);
-  L.push(`  Grenzwerte: BA1 ${f.grenzen.ba1.v} (${f.grenzen.ba1.src})  BS1 ${f.grenzen.bs1.v ?? 'nicht gesetzt'}${f.grenzen.bs1.src ? ' (' + f.grenzen.bs1.src + ')' : ''}`);
+  const gw = grenzwerte(f), gs = x => ({ manuell: 'manuell', vcep: 'VCEP', standard: 'Standard', festlegung: 'Festlegung der Fachperson' })[x.src] || '';
+  L.push(`  Grenzwerte: BA1 ${gw.ba1.v} (${gs(gw.ba1)})  BS1 ${gw.bs1.v ?? 'nicht gesetzt'}${gw.bs1.src ? ' (' + gs(gw.bs1) + ')' : ''}  PM2 unter ${prozent(gw.pm2.v)} (${gs(gw.pm2)})`);
   L.push('', 'Kriterien:');
   const vor = b.vorschlaege;
   for (const p of b.punkte.posten) {
@@ -717,7 +781,7 @@ function bericht(f, b, meta) {
   L.push(`Regeln 2015 (Vergleich): ${b.regeln2015.label}`);
   for (const h of [...b.hinweise, ...b.regeln2015.hinweise]) L.push('Hinweis: ' + h);
   if (f.notiz && f.notiz.trim()) L.push('Notiz: ' + f.notiz.trim());
-  L.push('', 'Grundlage: Richards 2015; Tavtigian 2020; ClinGen SVI (PVS1-Entscheidungsbaum nach Abou Tayoun 2018, BA1-Ausnahmen nach Ghosh 2018, PP3/BP4 nach Pejaver 2022, Spleißen nach Walker 2023); PM2 unter 0,002 % nach Festlegung der Fachperson.', 'Softwarevorschlag – fachliche Prüfung erforderlich.');
+  L.push('', 'Grundlage: Richards 2015; Tavtigian 2020; ClinGen SVI (PVS1-Entscheidungsbaum nach Abou Tayoun 2018, BA1-Ausnahmen nach Ghosh 2018, PP3/BP4 nach Pejaver 2022, Spleißen nach Walker 2023); PM2 unter 0,002 % nach Festlegung der Fachperson' + (vp ? `; genspezifisch ${profilName(vp)}, ClinGen CSpec-Register` : '') + '.', 'Softwarevorschlag – fachliche Prüfung erforderlich.');
   return L.join('\n');
 }
 function statusText(s) {
@@ -728,7 +792,7 @@ function statusText(s) {
 
 const API = {
   ENGINE_VERSION, REGELWERK, STANDARD, LV, PTS, MISS, LOF, INFR, CSQ, INH, TOPICS, CRIT, C, staerken, KLASSEN, GRP, GNAME,
-  BA1_AUSNAHMEN, ba1Ausnahme, KONFLIKTE, PVS1_BAUM, pvs1Art, pvs1Baum, FESTLEGUNG,
+  BA1_AUSNAHMEN, ba1Ausnahme, VCEP_ST, vcepKandidaten, profil, profilName, vcepRegel, grenzwerte, prozent, KONFLIKTE, PVS1_BAUM, pvs1Art, pvs1Baum, FESTLEGUNG,
   parseVcf, parseHgvs, vepInput, pruefeAllel, alleleId, parseAlleleId, kuerze, normalisiereMitReferenz,
   waehleTranskript, werteVepAus, werteClinvarAus, clinvarSuchbegriffe, werteClinvarNcbiAus, spdiSchluessel, allelSchluessel, clinvarText, werteGnomadAus, werteAbdeckungAus,
   neuerFall, wert, quelle, sicht, regeln, wirksam, konflikte, punkte, klasseAusPunkten, regeln2015, bewerten,

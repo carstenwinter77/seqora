@@ -40,7 +40,7 @@ function zeile(id, f, b) {
   const gn = f.src.gnomad || {}, datenFehlen = POP.includes(id) && ['fehler', 'teil', 'laedt'].includes(gn.status);
   if (d && d.lvl !== undefined) {
     if (d.re) return { k: 're', t: 'Neu prüfen', i: '↻', offen: true };
-    const abw = s && d.lvl !== s.lvl, ueber = RANG[d.lvl] > RANG[C(id).def];
+    const abw = s && d.lvl !== s.lvl, ueber = ueberStandard(id, f, d.lvl);
     if ((abw && !(d.why || '').trim()) || (ueber && (d.why || '').trim().length < 5)) return { k: 'reason', t: 'Begründung fehlt', i: '!', offen: true };
     if (d.lvl !== 'off') return { k: 'yes', t: 'Erfüllt', i: '✓', offen: false };
     if (d.status === 'na') return { k: 'na', t: 'Nicht anwendbar', i: '∅', offen: false };
@@ -68,6 +68,21 @@ function beleg(id, f, b) {
   return L;
 }
 const quelleName = q => ({ 'pvs1-baum': 'Antworten im PVS1-Entscheidungsbaum', vep: 'Ensembl VEP', gnomad: 'gnomAD', manuell: 'manuell eingetragen', eingabe: 'aus der Eingabe', beispiel: 'Beispielwert' }[q] || q);
+// Stärke braucht Begründung: mit VCEP-Profil, wenn das VCEP sie nicht vorsieht; sonst über der Standardstärke
+function ueberStandard(id, f, l) {
+  if (!l || l === 'off' || l === 'SA') return false;
+  const r = E.vcepRegel(f, id);
+  return r && r.erlaubt ? !r.erlaubt.includes(l) : RANG[l] > RANG[C(id).def];
+}
+// Originaltext des VCEP zu einem Kriterium
+function vcepBlock(id, f) {
+  const r = E.vcepRegel(f, id); if (!r) return '';
+  const p = r.profil, n = esc(E.profilName(p));
+  const kopf = `<h4>Genspezifisches Profil · ${n}</h4>`;
+  if (!r.erlaubt) return kopf + `<p class="hint" style="margin:0">Keine eigene Vorgabe zu ${id}. Es gilt die allgemeine Regel.</p>`;
+  if (!r.erlaubt.length) return kopf + `<p class="flag" style="margin:0">Laut VCEP für dieses Gen nicht anwendbar. Wer es trotzdem wertet, muss das begründen.</p>`;
+  return kopf + `<ul class="ev">${r.erlaubt.map(l => `<li><b>${l === 'SA' ? 'Eigenständig' : esc(LV[l][0].toUpperCase() + LV[l].slice(1))}</b>: <span lang="en">${esc(r.texte[l] || 'wie allgemeine Regel')}</span></li>`).join('')}</ul><p class="hint" style="margin:0">Originaltext des VCEP (englisch). <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Spezifikation öffnen ↗</a></p>`;
+}
 const codeMit = (id, l) => id + (l && l !== C(id).def && l !== 'SA' ? '_' + SUF[l] : '');
 
 function sicht(f, b) {
@@ -85,7 +100,7 @@ function sichtbar(id, f, b, v) {
 
 // ---------- Kontextwechsel: Entscheidungen neu prüfen ----------
 function pruefeKontext(f) {
-  const sig = (f.kontext.erkrankung || '') + '|' + (f.kontext.inh || '');
+  const vp = E.profil(f), sig = (f.kontext.erkrankung || '') + '|' + (f.kontext.inh || '') + '|' + (vp ? vp.id + vp.version : '');
   if (U.rev !== f.rev) { U.rev = f.rev; U.kontext = sig; U.open.clear(); U.exportiert = null; return; }
   if (sig !== U.kontext) {
     for (const d of Object.values(f.entscheidungen)) d.re = true;
@@ -111,11 +126,23 @@ function renderKopf(f) {
     el.innerHTML = `<div class="idg"><div><div class="k">Variante <span class="badge ${v.status === 'fehler' || v.status === 'mehrdeutig' ? 'b-err' : 'b-warn'}">${v.status === 'laedt' ? '… wird aufgelöst' : v.status === 'mehrdeutig' ? '? mehrdeutig' : v.status === 'fehler' ? '× nicht aufgelöst' : '? noch nicht bestätigt'}</span></div><div class="v mono">${esc(f.input)}</div><div class="s">${v.hinweis ? esc(v.hinweis) : 'Mit „Variante auflösen“ Allel und Transkript bestätigen. Vorher gibt es keine Einstufung.'}</div></div></div>`;
   } else el.innerHTML = '';
   const re = Object.values(f.entscheidungen).filter(d => d.re).length;
-  $('recheck').innerHTML = re ? `<div class="recheck" role="status">Erkrankung oder Erbgang geändert: ${re} ${re === 1 ? 'Entscheidung muss' : 'Entscheidungen müssen'} neu geprüft werden. <button type="button" class="linkbtn" data-jump="${esc(ORDER.find(k => f.entscheidungen[k]?.re))}">Zur ersten</button> · <button type="button" class="linkbtn" data-re-all>Alle unverändert bestätigen</button></div>` : '';
-  const R = E.REGELWERK;
-  $('profName').textContent = `${R.name} · Stand ${R.version}`;
+  $('recheck').innerHTML = re ? `<div class="recheck" role="status">Erkrankung, Erbgang oder Regelprofil geändert: ${re} ${re === 1 ? 'Entscheidung muss' : 'Entscheidungen müssen'} neu geprüft werden. <button type="button" class="linkbtn" data-jump="${esc(ORDER.find(k => f.entscheidungen[k]?.re))}">Zur ersten</button> · <button type="button" class="linkbtn" data-re-all>Alle unverändert bestätigen</button></div>` : '';
+  const R = E.REGELWERK, vp = E.profil(f), kand = f.vcepKandidaten || [];
+  $('profName').textContent = vp ? `${vp.vcep || vp.titel}, ${vp.gene.join(', ')} v${vp.version}` : `${R.name} · Stand ${R.version}`;
   $('profBox').hidden = !U.profil; $('showProf').setAttribute('aria-expanded', String(U.profil));
-  $('profBox').innerHTML = `<p><b>${esc(R.name)}</b> · Stand ${esc(R.version)} · Logik ${esc(E.ENGINE_VERSION)}</p><p>${esc(R.hinweis)}</p><p>Grundlagen: Richards 2015, Tavtigian 2020, Pejaver 2022 (REVEL), Walker 2023 (SpliceAI), Abou Tayoun 2018 (PVS1), ClinGen SVI, BA1-Ausnahmen nach Ghosh 2018. Genspezifische Expertenprofile (ClinGen VCEP) sind noch nicht hinterlegt und gehen fachlich vor.</p>${id && id.gene ? `<p><a href="https://search.clinicalgenome.org/kb/genes?search=${encodeURIComponent(id.gene)}" target="_blank" rel="noopener noreferrer">ClinGen-Seite zu ${esc(id.gene)} (Expertenprofile) ↗</a></p>` : ''}`;
+  $('profBox').innerHTML = `<p><b>${esc(R.name)}</b> · Stand ${esc(R.version)} · Logik ${esc(E.ENGINE_VERSION)}</p>${vp ? '' : `<p>${esc(R.hinweis)}</p>`}<p>Grundlagen: Richards 2015, Tavtigian 2020, Pejaver 2022 (REVEL), Walker 2023 (SpliceAI), Abou Tayoun 2018 (PVS1), ClinGen SVI, BA1-Ausnahmen nach Ghosh 2018. </p>${profilBox(f, vp, kand)}${id && id.gene ? `<p><a href="https://search.clinicalgenome.org/kb/genes?search=${encodeURIComponent(id.gene)}" target="_blank" rel="noopener noreferrer">ClinGen-Seite zu ${esc(id.gene)} (Expertenprofile) ↗</a></p>` : ''}`;
+}
+
+function profilBox(f, vp, kand) {
+  const g = f.identitaet && f.identitaet.gene;
+  if (!g) return '<p>Genspezifische Profile (ClinGen VCEP) werden geladen, sobald die Variante aufgelöst ist.</p>';
+  if (f.vcepFehler && !f.vcep) return `<p>Genspezifische Profile konnten nicht geladen werden (${esc(f.vcepFehler)}).</p>`;
+  if (!f.vcep && f.vcepStand === null) return '<p>Genspezifische Profile (ClinGen VCEP) sind in dieser Version noch nicht abgerufen. Es gilt das allgemeine Profil.</p>';
+  if (!f.vcep) return `<p>Für ${esc(g)} gibt es im ClinGen-Register (CSpec) keine Spezifikation eines Expertengremiums. Es gilt das allgemeine Profil (Register-Stand ${esc(f.vcepStand || '–')}). CANVIG-UK-Vorgaben sind noch nicht eingebaut.</p>`;
+  const p = f.vcep, gw = E.grenzwerte(f), gt = (x, k) => x.src === 'vcep' ? E.prozent(x.v) : x.src === 'manuell' ? E.prozent(x.v) + ' (manuell)' : p.grenzen && p.grenzen[k] ? 'nicht eindeutig lesbar, allgemeine Regel (Text beim Kriterium)' : 'keine Vorgabe, allgemeine Regel';
+  return `<p><b>Genspezifisch: ${esc(p.titel || p.vcep)}</b> · Version ${esc(p.version)} · ${esc(p.status)}${p.stand ? ' · Stand ' + esc(p.stand.slice(0, 10)) : ''} · <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Spezifikation ↗</a></p>
+   ${vp ? `<p>Angewendet: anwendbare Stärken je Kriterium; Grenzwerte BA1 ${esc(gt(gw.ba1, 'ba1'))}, BS1 ${esc(gt(gw.bs1, 'bs1'))}, PM2 ${esc(gw.pm2.src === 'vcep' ? (gw.pm2.v === 0 ? 'nur bei Fehlen in gnomAD' : 'unter ' + E.prozent(gw.pm2.v)) : 'allgemeine Festlegung')}. Weitere Vorgaben (z. B. PVS1, PM1-Regionen, Vorhersage-Schwellen) stehen als Originaltext bei den Kriterien und sind selbst anzuwenden.</p>` : '<p><b>Abgeschaltet:</b> Es gilt das allgemeine Profil.</p>'}
+   <p><button type="button" class="btn ghost sm" data-vcep-aus>${vp ? 'Profil für diesen Fall nicht anwenden' : 'Profil wieder anwenden'}</button>${kand.length > 1 ? ' Weitere Spezifikationen für dieses Gen: ' + kand.filter(k => k.id !== p.id).map(k => `<button type="button" class="linkbtn" data-vcep-wahl="${esc(k.id)}">${esc(k.vcep)} v${esc(k.version)} (${esc(k.status)})</button>`).join(', ') : ''}</p>`;
 }
 
 // ---------- Übersicht: Quellen ----------
@@ -158,20 +185,21 @@ function detail(id, f, b) {
   const c = C(id), d = f.entscheidungen[id] || {}, s = b.vorschlaege[id], hat = d.lvl !== undefined;
   const cur = hat ? (d.lvl !== 'off' ? d.lvl : (d.status || 'nein')) : null;
   const effektiv = b.wirksam[id];
-  const ja = E.staerken(id).map(l => `<button type="button" class="chip yes" data-act="ja" data-str="${l}" aria-pressed="${cur === l}">${l === 'SA' ? 'Erfüllt, eigenständig' : 'Erfüllt, ' + LV[l]}</button>`).join('');
-  const abw = s && hat && d.lvl !== s.lvl, ueber = hat && RANG[d.lvl] > RANG[c.def];
+  const ja = E.staerken(id, f).map(l => `<button type="button" class="chip yes" data-act="ja" data-str="${l}" aria-pressed="${cur === l}">${l === 'SA' ? 'Erfüllt, eigenständig' : 'Erfüllt, ' + LV[l]}</button>`).join('');
+  const abw = s && hat && d.lvl !== s.lvl, ueber = hat && ueberStandard(id, f, d.lvl), vr = E.vcepRegel(f, id);
   const bl = beleg(id, f, b);
-  const frage = id === 'BA1' ? `Häufiger als der BA1-Grenzwert (${f.grenzen.ba1.v}) in einer Population?` : c.text;
+  const frage = id === 'BA1' ? `Häufiger als der BA1-Grenzwert (${E.grenzwerte(f).ba1.v}) in einer Population?` : c.text;
   return `<p class="q">${esc(frage)}</p>
    <h4>Beleg</h4>${bl.length ? `<ul class="ev">${bl.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="hint" style="margin:0">Kein Beleg aus den Datenquellen. Eigenen Beleg in der Begründung angeben (Kennung, z. B. PMID, und kurze Aussage).</p>'}
+   ${vcepBlock(id, f)}
    ${id === 'PVS1' ? pvs1Fragen(f) : ''}
    <h4>Vorschlag des Systems</h4><div class="sugbox">${s ? `<b>Erfüllt, ${esc(LV[s.lvl])}</b> · ${esc(s.why)}<br><span class="hint">Zählt in der Bewertung, solange niemand anders entscheidet.</span>` : `<b>${esc(vorschlagText(id, f, b))}</b>`}</div>
    <h4 id="dl-${id}">Fachliche Entscheidung${effektiv ? ` · derzeit gewertet: ${esc(codeMit(id, effektiv))}` : ''}</h4>
    <div class="dec" role="group" aria-labelledby="dl-${id}">${ja}<button type="button" class="chip" data-act="nein" aria-pressed="${cur === 'nein'}">Nicht erfüllt</button><button type="button" class="chip" data-act="na" aria-pressed="${cur === 'na'}">Nicht anwendbar</button><button type="button" class="chip" data-act="offen" aria-pressed="${cur === 'offen'}">Offen, Daten fehlen</button>${s && !hat ? '<button type="button" class="btn sm" data-act="take">Vorschlag bestätigen</button>' : ''}${s && hat && abw ? '<button type="button" class="btn ghost sm" data-act="clear">Zum Vorschlag zurück</button>' : hat ? '<button type="button" class="btn ghost sm" data-act="clear">Entscheidung zurücksetzen</button>' : ''}${d.re ? '<button type="button" class="btn sm" data-act="confirm">Unverändert bestätigen</button>' : ''}</div>
-   <h4><label for="why-${id}">Begründung${abw ? ' (Pflicht bei Abweichung vom Vorschlag)' : ueber ? ' (Pflicht, Stärke über Standard ' + LV[c.def] + ')' : ''}</label></h4>
+   <h4><label for="why-${id}">Begründung${abw ? ' (Pflicht bei Abweichung vom Vorschlag)' : ueber ? (vr && vr.erlaubt ? ' (Pflicht, Stärke laut VCEP nicht vorgesehen)' : ' (Pflicht, Stärke über Standard ' + LV[c.def] + ')') : ''}</label></h4>
    <textarea id="why-${id}" data-why="${id}" rows="3" placeholder="Kurz begründen, mit Beleg (z. B. PMID, Datenbankkennung). Keine Patientendaten."${hat ? '' : ' disabled'}>${esc(d.why || '')}</textarea>
    ${hat ? '' : '<p class="hint flag">Zuerst eine Entscheidung wählen, dann begründen.</p>'}
-   ${d.re ? '<p class="flag s-re">Erkrankung oder Erbgang wurden geändert. Bitte diese Entscheidung prüfen und bestätigen.</p>' : ''}`;
+   ${d.re ? '<p class="flag s-re">Erkrankung, Erbgang oder Regelprofil wurden geändert. Bitte diese Entscheidung prüfen und bestätigen.</p>' : ''}`;
 }
 // PVS1: geführte Fragen nach Abou Tayoun 2018 (Baum in engine.js)
 function pvs1Fragen(f) {
@@ -222,7 +250,7 @@ function renderLeiste(f, b) {
   $('railBox').innerHTML = `<section class="rcard" aria-labelledby="rr-h"><h2 id="rr-h" class="hh">Rechnerischer Vorschlag ${H.helpBtn('r', 'Ergebnis')}</h2>${kopf}
     ${hin.length ? `<p class="warn">${hin.map(esc).join('<br>')}</p>` : ''}
     <div class="kv" style="margin-top:12px"><span>Kurationsstatus</span><b>Entwurf</b></div>
-    <div class="kv"><span>Profil</span><b>Allgemein, Stand ${esc(E.REGELWERK.version)}</b></div>
+    <div class="kv"><span>Profil</span><b>${E.profil(f) ? esc(E.profilName(E.profil(f))) : 'Allgemein, Stand ' + esc(E.REGELWERK.version)}</b></div>
     <details class="cmp"><summary>Vergleich: Kombinationsregeln 2015</summary><p style="margin:4px 0">Richards 2015: <b>${esc(b.regeln2015.label)}</b>. Gleiche Kriterien, ausgewertet nach den ursprünglichen Kombinationsregeln statt nach Punkten.</p>${b.regeln2015.hinweise.map(h => `<p class="hint" style="margin:4px 0">${esc(h)}</p>`).join('')}</details></section>
   <section class="rcard" aria-labelledby="ro-h"><h2 id="ro-h">Offene Prüfpunkte · ${offen.length}</h2>
     ${offen.length ? `<ul class="todo">${offen.slice(0, 6).map(r => `<li><span class="mono">${r.id}</span><button type="button" data-jump="${r.id}">${esc(r.z.t)}: ${esc(LABEL[r.id])}</button></li>`).join('')}</ul>${offen.length > 6 ? `<p class="hint" style="margin:4px 0 0">und ${offen.length - 6} weitere</p>` : ''}<button type="button" class="btn next" data-next>Nächsten offenen Punkt öffnen</button>` : `<p class="hint" style="margin:6px 0 0">${f.identitaet || f.modus === 'beispiel' ? 'Keine offenen Prüfpunkte.' : 'Erst die Variante auflösen.'}</p>`}</section>
@@ -302,6 +330,8 @@ function init(h) {
     if (ds.retry) { H.load(); return; }
     if ('next' in ds) { naechster(); return; }
     if ('goRail' in ds) { $('result').scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth' }); return; }
+    if ('vcepAus' in ds) { const f = fall(); f.kontext.vcepAus = !f.kontext.vcepAus; H.update(); return; }
+    if (ds.vcepWahl) { const f = fall(); f.kontext.vcepAus = false; H.vcep(ds.vcepWahl); return; }
     if ('reAll' in ds) { for (const d of Object.values(fall().entscheidungen)) delete d.re; H.update(); return; }
     if (t.getAttribute('role') === 'tab') { setTab(t.id.slice(2)); return; }
     if (t.id === 'showProf') { U.profil = !U.profil; renderKopf(fall()); return; }
