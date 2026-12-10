@@ -141,6 +141,7 @@ Maskottchen „Seq“, App-Icons und Farben stammen aus dem Seqora-Web-App-Set (
 - `engine.js` – die Fachlogik ohne Oberfläche: Eingabe prüfen, Allel ausrichten, VEP- und gnomAD-Antworten auswerten, Regeln, Konflikte, Punkte, Regeln 2015, Bericht. Jede Ebene ist mit festen Testdaten prüfbar.
 - `vcep/` – genspezifische Profile aus dem ClinGen-CSpec-Register (`index.json` plus eine Datei je Spezifikation). Erzeugt von `tools/cspec-import.js`, wöchentlich per GitHub Action `.github/workflows/vcep.yml`.
 - `vorschlag.js` – „Änderung vorschlagen“; `relay/` – kleiner Dienst, der daraus GitHub-Issues macht.
+- `witze.js` – Sammlung der Laborwitze (Text oder Frage mit Pointe; nichts über Patientinnen, Patienten oder Erkrankungen); `witz.js` – Anzeige „Laborwitz des Tages“ oben rechts, ohne Wiederholung bis alle gezeigt wurden, abschaltbar im Zahnrad-Menü.
 - `tests/` – automatische Tests: `node --test tests/*.test.js` (Node 20+; die Browser-Tests brauchen Playwright mit Chromium und simulieren Ensembl und gnomAD, es gehen keine Anfragen nach außen).
 
 Lokal nutzen: ganzes Repository herunterladen (Code → Download ZIP) und `index.html` im Browser öffnen. Veröffentlicht über GitHub Pages.
