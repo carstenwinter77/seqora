@@ -505,7 +505,7 @@ async function getJson(url,opt={},signal,tries=2){
       if((r.status===429||r.status>=500)&&i<tries-1){clearTimeout(t);await new Promise(z=>setTimeout(z,1500*(i+1)));if(signal?.aborted)throw new DOMException('abgebrochen','AbortError');continue}
       const txt=await r.text();clearTimeout(t);let j=null;try{j=JSON.parse(txt)}catch{}
       return{status:r.status,ok:r.ok,json:j}}
-    catch(e){clearTimeout(t);if(signal?.aborted)throw new Error('abgebrochen');if(i===tries-1)throw new Error(e.name==='AbortError'?'Zeitüberschreitung':'keine Verbindung')}
+    catch(e){clearTimeout(t);if(signal?.aborted)throw new Error('abgebrochen');if(i===tries-1)throw new Error(e.name==='AbortError'?'Zeitüberschreitung':'keine Verbindung');await new Promise(z=>setTimeout(z,1500))}
     finally{signal?.removeEventListener('abort',ab)}
   }
 }
