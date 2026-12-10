@@ -4,6 +4,10 @@ Neueste Version zuerst. **Regel:** Jede Änderung an der App wird hier und im Ar
 
 Versionsnummern: kleine Korrekturen erhöhen die letzte Stelle (0.5.0 → 0.5.1), neue Funktionen die mittlere (0.5.1 → 0.6.0).
 
+## 0.10.0 · 10.12.2026
+- Fehlende ClinVar-Treffer: Findet Ensembl keinen ClinVar-Eintrag, sucht die App jetzt direkt bei ClinVar (NCBI) – mit der eingegebenen Bezeichnung (Gen oder NM-Nummer mit c.-Angabe, auch ohne Transkriptversion), der Bezeichnung laut Ensembl und der GRCh38-Position. Übernommen wird nur ein Eintrag für genau dasselbe Allel (Abgleich über die SPDI von ClinVar); mehrere Einträge werden alle angezeigt, keiner wird ausgewählt.
+- Die ClinVar-Karte zeigt Einstufung, VCV-Nummer, Reviewstatus, Datum und Erkrankung mit Link. Lässt sich die Variante nicht bestätigen, werden ClinVar-Einträge mit genau der eingegebenen Bezeichnung nur als Hinweis gelistet. Gesendet wird nur die Variante.
+
 ## 0.9.0 · 08.12.2026
 - „Fragen an die Fachperson“ oben rechts: offene fachliche Entscheidungen (PM2-Abdeckung, Widerspruch nach Tabelle 5, BA1-Kennzahl, Krankheitsprofile, PVS1) direkt in der App beantworten. Die Antworten werden öffentlich als GitHub-Issue gespeichert, Entwürfe bleiben bis zum Absenden im Browser.
 

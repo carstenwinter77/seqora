@@ -125,7 +125,7 @@ function srcLink(k, f) {
   const a = id.alleleId;
   if (k === 'vep') return ['Ensembl', `https://www.ensembl.org/Homo_sapiens/Location/View?r=${id.allele.chr}:${id.allele.pos}-${id.allele.pos + id.allele.ref.length - 1}`];
   if (k === 'gnomad') return ['gnomAD', `https://gnomad.broadinstitute.org/variant/${a}?dataset=gnomad_r4`];
-  const cv = f.src.clinvar || {}, vcv = (cv.eintraege || []).flatMap(x => x.vcvKandidaten || [])[0];
+  const cv = f.src.clinvar || {}, vcv = cv.status === 'mehrdeutig' ? null : (cv.eintraege || []).flatMap(x => x.vcvKandidaten || [])[0];
   if (vcv) return ['ClinVar', `https://www.ncbi.nlm.nih.gov/clinvar/variation/${encodeURIComponent(vcv.replace(/^VCV0*/, '').replace(/\..*$/, ''))}/`];
   return ['ClinVar', `https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent(`${id.allele.chr}[chr] AND ${id.allele.pos}[chrpos38]`)}`];
 }
@@ -142,8 +142,10 @@ function renderQuellen(f) {
   const gx = g.status === 'ok' || g.status === 'teil' ? `grpmax ${w('af')}${g.grpmax ? ` (${esc(E.GNAME[g.grpmax.id])}, ${g.grpmax.ac}/${g.grpmax.an})` : ''} · FAF95 ${w('faf')} · Homozygote ${w('hom')}`
     : g.status === 'nicht_gefunden' ? `Allel nicht enthalten.${g.abdeckung ? ' Abdeckung: ' + [g.abdeckung.exome && `Exom Ø ${g.abdeckung.exome.mean.toFixed(0)}×`, g.abdeckung.genome && `Genom Ø ${g.abdeckung.genome.mean.toFixed(0)}×`].filter(Boolean).join(', ') : ''}` : '';
   const v = f.werte, vx = id ? `${esc(E.csqName(id.csq))} · REVEL ${v.revel ? E.fmt(v.revel.v) : '–'} · SpliceAI ${v.sai ? E.fmt(v.sai.v) : '–'}` : '';
-  const cv = f.src.clinvar || {}, cx = cv.eintraege && cv.eintraege.length ? esc(cv.eintraege.map(x => `${x.einstufung} (${x.rsid})`).join('; ')) + '. Nur Information, kein Kriterium. Erkrankung, Reviewstatus und Datum im Treffer prüfen.' : '';
-  $('srcCards').innerHTML = card('vep', 'Ensembl VEP', 'REST-Schnittstelle (aktuelles Release)', vx) + card('gnomad', 'gnomAD', 'v4.1, Exome + Genome (joint)', gx) + card('clinvar', 'ClinVar', 'über Ensembl VEP', cx);
+  const cv = f.src.clinvar || {}, cvListe = (cv.eintraege && cv.eintraege.length ? cv.eintraege : cv.kandidaten) || [];
+  const cvLink = x => x.vcv ? `<a href="https://www.ncbi.nlm.nih.gov/clinvar/variation/${encodeURIComponent(x.vcv.replace(/^VCV0*/, ''))}/" target="_blank" rel="noopener noreferrer">${esc(E.clinvarText(x))}</a>${x.erkrankungen && x.erkrankungen.length ? ' – ' + esc(x.erkrankungen.join('; ')) : ''}` : esc(E.clinvarText(x));
+  const cx = cvListe.length ? (cvListe.length > 1 || cv.kandidaten ? cvListe.map(cvLink).join('<br>') : cvLink(cvListe[0])) + (cv.status === 'ok' ? '. Nur Information, kein Kriterium. Erkrankung, Reviewstatus und Datum im Treffer prüfen.' : '') : '';
+  $('srcCards').innerHTML = card('vep', 'Ensembl VEP', 'REST-Schnittstelle (aktuelles Release)', vx) + card('gnomad', 'gnomAD', 'v4.1, Exome + Genome (joint)', gx) + card('clinvar', 'ClinVar', cv.quelle === 'Ensembl VEP' || !cv.quelle ? 'über Ensembl VEP, sonst direkt bei NCBI' : 'direkt bei NCBI (E-utilities)', cx);
 }
 
 // ---------- Evidenzmatrix ----------

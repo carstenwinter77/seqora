@@ -32,6 +32,7 @@ async function seite({ width = 1440, height = 900, gnomadFehler = false } = {}) 
   await page.route(/fonts\.(googleapis|gstatic)/, r => r.abort());
   await page.route(/rest\.ensembl\.org\/vep/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(VEP) }));
   await page.route(/rest\.ensembl\.org\/sequence/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ seq: 'A'.repeat(200) }) }));
+  await page.route(/eutils\.ncbi\.nlm\.nih\.gov/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(r.request().url().includes('esearch') ? { esearchresult: { idlist: [] } } : { result: { uids: [] } }) }));
   await page.route(/gnomad\.broadinstitute\.org/, r => st.gnomadFehler ? r.fulfill({ status: 503, body: 'down' }) : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(GN_OK) }));
   await page.goto(base);
   await page.evaluate(() => { try { localStorage.setItem('seqora-version-gesehen', 'x'); } catch { } });

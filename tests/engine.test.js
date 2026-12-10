@@ -297,3 +297,62 @@ test('Bericht führt nicht gewertete Entscheidungen mit Status und Begründung a
   assert.match(t, /PP1: nicht erfüllt/);
   assert.equal(f.entscheidungen.PM1.status, 'na', 'Status bleibt erhalten');
 });
+
+// ---------- ClinVar direkt bei NCBI (Rückfall) ----------
+const cvRec = (uid, acc, title, spdi, desc = 'Pathogenic', extra = {}) => ({ uid, accession: acc, accession_version: acc + '.1', title, obj_type: 'single nucleotide variant',
+  variation_set: (Array.isArray(spdi) ? spdi : [spdi]).map(s => ({ canonical_spdi: s })),
+  germline_classification: { description: desc, review_status: 'reviewed by expert panel', last_evaluated: '2015/08/10 00:00', trait_set: [{ trait_name: 'Hereditary breast ovarian cancer syndrome' }] }, ...extra });
+const esum = recs => ({ result: { uids: recs.map(r => r.uid), ...Object.fromEntries(recs.map(r => [r.uid, r])) } });
+const BRCA = { chr: '17', pos: 43106487, ref: 'A', alt: 'C' };
+
+test('ClinVar-Suchbegriffe: eingegebener Name, ohne Transkriptversion, VEP-Name, Position', () => {
+  const id = { allele: BRCA, gene: 'BRCA1', hgvsc: 'c.181T>G' };
+  assert.deepEqual(E.clinvarSuchbegriffe('NM_007294.4:c.181T>G', id),
+    ['NM_007294.4:c.181T>G', 'NM_007294:c.181T>G', 'BRCA1[gene] AND c.181T>G[varname]', '17[chr] AND 43106487[chrpos38]']);
+  assert.deepEqual(E.clinvarSuchbegriffe('BRCA1:c.181T>G p.Cys61Gly', null), ['BRCA1[gene] AND c.181T>G[varname]']);
+  assert.deepEqual(E.clinvarSuchbegriffe('Patient Müller', null), [], 'Freitext wird nie gesendet');
+  const del = E.clinvarSuchbegriffe('7-117559590-ATCT-A', { allele: { chr: '7', pos: 117559590, ref: 'ATCT', alt: 'A' }, gene: 'CFTR', hgvsc: 'c.1521_1523del' });
+  assert.equal(del.at(-1), '7[chr] AND 117559590:117559604[chrpos38]');
+});
+test('ClinVar-SPDI entspricht dem VCF-Allel (SNV und Deletion in Wiederholung)', () => {
+  assert.equal(E.spdiSchluessel('NC_000017.11:43106486:A:C'), E.allelSchluessel(BRCA));
+  assert.equal(E.spdiSchluessel('NC_000007.14:117559590:TCTT:T'), E.allelSchluessel({ chr: '7', pos: 117559590, ref: 'ATCT', alt: 'A' }));
+  assert.equal(E.spdiSchluessel('NC_000017.11:43124027:CTCT:CT'), E.allelSchluessel({ chr: '17', pos: 43124027, ref: 'ACT', alt: 'A' }));
+  assert.notEqual(E.spdiSchluessel('NC_000017.11:43106486:A:G'), E.allelSchluessel(BRCA));
+  assert.equal(E.spdiSchluessel('NC_000017.10:41258503:A:C'), null, 'GRCh37 wird nicht zugeordnet');
+});
+test('ClinVar (NCBI): nur exakt gleiches Allel, ähnliche Namen und Haplotypen werden verworfen', () => {
+  const j = esum([
+    cvRec('17661', 'VCV000017661', 'NM_007294.4(BRCA1):c.181T>G (p.Cys61Gly)', 'NC_000017.11:43106486:A:C'),
+    cvRec('54360', 'VCV000054360', 'NM_007294.4(BRCA1):c.181T>C (p.Cys61Arg)', 'NC_000017.11:43106486:A:G'),
+    cvRec('54614', 'VCV000054614', 'NM_007294.4(BRCA1):c.259T>G (p.Leu87Val)', 'NC_000017.11:43104909:A:C', 'Conflicting classifications of pathogenicity'),
+    cvRec('999', 'VCV000000999', 'Haplotyp', ['NC_000017.11:43106486:A:C', 'NC_000017.11:43104909:A:C'])
+  ]);
+  const e = E.werteClinvarNcbiAus(j, BRCA, 'BRCA1:c.181T>G');
+  assert.equal(e.status, 'ok');
+  assert.equal(e.eintraege.length, 1);
+  assert.equal(e.eintraege[0].vcv, 'VCV000017661');
+  assert.equal(e.andere, 3);
+  assert.equal(E.clinvarText(e.eintraege[0]), 'Pathogenic (VCV 17661, reviewed by expert panel, 2015-08-10)');
+  const n = E.werteClinvarNcbiAus(esum([j.result['54360']]), BRCA, '');
+  assert.equal(n.status, 'nicht_gefunden');
+  assert.match(n.hinweis, /keinen für genau dieses Allel/);
+});
+test('ClinVar (NCBI): mehrere Einträge für dasselbe Allel → mehrdeutig, alle gelistet', () => {
+  const j = esum([cvRec('1', 'VCV000000001', 'a', 'NC_000017.11:43106486:A:C'), cvRec('2', 'VCV000000002', 'b', 'NC_000017.11:43106486:A:C', 'Benign')]);
+  const e = E.werteClinvarNcbiAus(j, BRCA, '');
+  assert.equal(e.status, 'mehrdeutig');
+  assert.equal(e.eintraege.length, 2);
+});
+test('ClinVar (NCBI) ohne bestätigte Variante: nur Kandidaten mit exakt gleicher Bezeichnung, nichts übernommen', () => {
+  const j = esum([
+    cvRec('17661', 'VCV000017661', 'NM_007294.4(BRCA1):c.181T>G (p.Cys61Gly)', 'NC_000017.11:43106486:A:C'),
+    cvRec('54614', 'VCV000054614', 'NM_007294.4(BRCA1):c.259T>G (p.Leu87Val)', 'NC_000017.11:43104909:A:C')
+  ]);
+  const e = E.werteClinvarNcbiAus(j, null, 'NM_007294.3:c.181T>G');
+  assert.equal(e.status, 'teil');
+  assert.deepEqual(e.eintraege, []);
+  assert.deepEqual(e.kandidaten.map(x => x.vcv), ['VCV000017661']);
+  assert.equal(E.werteClinvarNcbiAus(j, null, 'BRCA2:c.181T>G').status, 'nicht_gefunden');
+  assert.equal(E.werteClinvarNcbiAus({ foo: 1 }, BRCA, '').status, 'fehler');
+});
