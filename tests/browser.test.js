@@ -193,8 +193,8 @@ test('Fachfragen: Antworten gehen ohne Falldaten an den Relay, Zugangswort wird 
   const { page, ctx, fehler } = await seite({ relay: sent });
   await page.fill('#q', '17-43106487-A-C');
   await page.click('#ff-open');
-  assert.equal(await page.locator('.ff-q').count(), 5);
-  await page.fill('#ff-a-pm2-abdeckung', 'Testantwort: 20-fach');
+  assert.equal(await page.locator('.ff-q').count(), 3);
+  await page.fill('#ff-a-pm2-abdeckung-2', 'Testantwort: 20-fach');
   await page.fill('#ff-pw', 'zugang123');
   await page.click('#ff-send');
   await page.waitForFunction(() => /gespeichert/.test(document.getElementById('ff-msg').textContent));
@@ -202,7 +202,7 @@ test('Fachfragen: Antworten gehen ohne Falldaten an den Relay, Zugangswort wird 
   assert.match(j.body, /seqora-vorschlag/); assert.match(j.body, /20-fach/);
   assert.doesNotMatch(j.title + j.body, /43106487|zugang123/);
   assert.doesNotMatch(await page.evaluate(() => JSON.stringify(localStorage)), /zugang123/);
-  assert.match(await page.textContent('#ff-open'), /4/);
+  assert.match(await page.textContent('#ff-open'), /2/);
   assert.deepEqual(fehler, []);
   await ctx.close();
 });
@@ -227,4 +227,21 @@ test('ClinVar: fehlt der Eintrag in VEP, wird mit dem eingegebenen Namen bei NCB
   assert.match(await page.inputValue('#report'), /ClinVar \(nur Information, NCBI ClinVar \(E-utilities\)\): Pathogenic \(VCV 17661/);
   assert.match(await page.textContent('#srcCards'), /VCV 17661, reviewed by expert panel/);
   assert.deepEqual(fehler, []); await ctx.close();
+});
+
+test('PVS1-Entscheidungsbaum: geführte Fragen ergeben einen begründeten Vorschlag', opts, async () => {
+  const { page, ctx, fehler } = await seite({});
+  await page.click('#demo');
+  await page.evaluate(() => { window.seqoraFall().werte.csq = { v: 'stop_gained', src: 'beispiel' }; });
+  await page.fill('#d-dis', 'Testerkrankung');
+  await page.click('#t-ev'); await page.click('#rh-PVS1');
+  await page.click('[data-pvs1-k="mech"][data-pvs1-w="ja"]');
+  await page.click('[data-pvs1-k="nmd"][data-pvs1-w="ja"]');
+  await page.click('[data-pvs1-k="trx"][data-pvs1-w="ja"]');
+  assert.match(await page.textContent('#rd-PVS1'), /Vorschlag: PVS1 sehr stark/);
+  assert.match(await page.inputValue('#report'), /PVS1-Entscheidungsbaum[\s\S]*Ergebnis: PVS1 sehr stark/);
+  await page.click('[data-pvs1-back="nmd"]');
+  assert.deepEqual(await page.evaluate(() => window.seqoraFall().pvs1), { mech: 'ja' });
+  assert.deepEqual(fehler, []);
+  await ctx.close();
 });

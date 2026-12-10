@@ -8,24 +8,20 @@
 'use strict';
 const RELAY_URL='https://seqora-vorschlag.carsten-winter77.workers.dev';
 const REPO='carstenwinter77/seqora';
-const FRAGEN_STAND='2026-12-08';
+const FRAGEN_STAND='2026-12-10';
 const LS='seqora-fachfragen';
+// Beantwortet am 10.12.2026 (Issue #8): PM2 < 0,002 %, PM2 entfällt bei zwei benignen Kriterien, BA1 5 %,
+// VCEP: ClinGen und CANVIG-UK für alle Gene, PVS1-Baum ja. Unten die Rückfragen zu dem, was offen blieb.
 const FRAGEN=[
- {id:'pm2-abdeckung',titel:'PM2 und gnomAD-Abdeckung',
-  text:'Ab welcher mittleren Abdeckung in gnomAD (z. B. 20-fach in Exomen oder Genomen) darf „Variante fehlt in gnomAD“ als PM2 (unterstützend) gelten?',
-  stand:'Bisher schlägt die App PM2 nie automatisch vor, sondern zeigt nur „fehlt“ mit der Abdeckung an.'},
- {id:'widerspruch-2015',titel:'Widersprüchliche Evidenz (Richards 2015, Tabelle 5)',
-  text:'Die App meldet „VUS (widersprüchlich)“, wenn eine Seite eine Klasse erreicht und die andere mindestens ein starkes Kriterium hat (z. B. BS1 stark gegen PS3 stark + PP3 stark). Ist das richtig? Sollen auch unterstützende benigne Kriterien (z. B. BP4) als Widerspruch gelten?',
-  stand:'Bisher zählen nur starke bzw. alleinstehende Kriterien der Gegenseite als Widerspruch.'},
- {id:'ba1-kennzahl',titel:'BA1: Allelfrequenz oder FAF95',
-  text:'Soll BA1 auf der einfachen Allelfrequenz der Gruppe (wie bei Ghosh 2018) oder auf der Filter-Allelfrequenz FAF95 beruhen?',
-  stand:'Bisher FAF95, Schwelle 5 %, mindestens 2.000 Allele in der Gruppe, BA1-Ausnahmeliste eingebaut.'},
- {id:'vcep-profile',titel:'Krankheitsspezifische Regeln (VCEP)',
-  text:'Welche genspezifischen ClinGen-Regeln sollen zuerst eingebaut werden (z. B. ENIGMA für BRCA1/BRCA2)? Welche Gene bzw. Erkrankungen kommen in Ihrer Praxis am häufigsten vor?',
-  stand:'Bisher nur allgemeines Regelwerk; krankheitsabhängige Schwellen (BS1, PM2) werden nicht automatisch angewendet.'},
- {id:'pvs1-baum',titel:'PVS1-Entscheidungsbaum',
-  text:'Soll der PVS1-Entscheidungsbaum (Abou Tayoun 2018) als geführte Fragen in die App? Wenn ja: in welcher Reihenfolge (Mechanismus, NMD, letztes Exon, alternatives Spleißen, alternativer Start)?',
-  stand:'Bisher erscheint PVS1 nur als Hinweis; die Stärke wählt die Fachperson.'}
+ {id:'pm2-abdeckung-2',titel:'PM2: Mindestabdeckung in gnomAD',
+  text:'Danke, der Grenzwert „unter 0,002 %“ ist eingebaut. Offen ist noch: Wie hoch muss die mittlere Abdeckung (Lesetiefe) in gnomAD an der Position mindestens sein, damit „Variante fehlt in gnomAD“ für PM2 zählt (z. B. 20-fach)?',
+  stand:'Jetzt: PM2 unterstützend wird vorgeschlagen, wenn die Variante unter 0,002 % liegt oder fehlt. Die Abdeckung wird nur angezeigt, nicht geprüft.'},
+ {id:'widerspruch-2015-2',titel:'Widersprüchliche Evidenz (Richards 2015, Tabelle 5)',
+  text:'Ihre Regel „bei zwei benignen Kriterien PM2 nicht werten, mit Vermerk“ ist eingebaut. Zur ursprünglichen Frage: Nach den Kombinationsregeln von 2015 meldet die App „VUS (widersprüchlich)“, wenn eine Seite eine Klasse erreicht und die Gegenseite mindestens ein starkes Kriterium hat. Ist das richtig, oder sollen auch unterstützende Kriterien der Gegenseite (z. B. BP4) als Widerspruch gelten?',
+  stand:'Jetzt: Nur starke bzw. alleinstehende Kriterien der Gegenseite zählen als Widerspruch.'},
+ {id:'ba1-kennzahl-2',titel:'BA1: welche Häufigkeit wird mit 5 % verglichen?',
+  text:'Danke, der Grenzwert 5 % ist bestätigt. Offen: Soll die App die 5 % mit der einfachen Allelfrequenz der häufigsten Bevölkerungsgruppe vergleichen oder mit der Filter-Allelfrequenz FAF95 aus gnomAD (statistisch vorsichtiger, meist etwas niedriger)?',
+  stand:'Jetzt: FAF95, mindestens 2.000 Allele in der Gruppe, BA1-Ausnahmeliste (Ghosh 2018).'}
 ];
 const $=id=>document.getElementById(id);
 const store={get(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}},put(o){try{localStorage.setItem(LS,JSON.stringify(o))}catch{}}};

@@ -4,6 +4,12 @@ Neueste Version zuerst. **Regel:** Jede Änderung an der App wird hier und im Ar
 
 Versionsnummern: kleine Korrekturen erhöhen die letzte Stelle (0.5.0 → 0.5.1), neue Funktionen die mittlere (0.5.1 → 0.6.0).
 
+## 0.11.0 · 10.12.2026
+- Antworten der Fachperson umgesetzt: PM2 (unterstützend) wird jetzt vorgeschlagen, wenn die Variante in gnomAD unter 0,002 % liegt oder fehlt (bei fehlender Variante nur mit Abdeckungsdaten). Die Abdeckung wird angezeigt; eine Mindestabdeckung ist noch nicht festgelegt.
+- Treffen zwei oder mehr benigne Kriterien zu, wird PM2 nicht gewertet. Das steht als Vermerk in der Ergebnisleiste und im Bericht.
+- PVS1-Entscheidungsbaum (Abou Tayoun 2018) als geführte Fragen in der Zeile PVS1: Krankheitsmechanismus, NMD, relevantes Transkript, entscheidende Region, Anteil des Proteins, bei Spleißvarianten die Folge für den Leserahmen, bei Start-Verlust alternative Startcodons. Das Ergebnis wird als Vorschlag mit Begründung übernommen, die Antworten stehen im Bericht.
+- „Fragen an die Fachperson“ enthält drei Rückfragen zu dem, was noch offen ist (Mindestabdeckung für PM2, Widerspruchsregel 2015, Kennzahl für BA1).
+
 ## 0.10.0 · 10.12.2026
 - Fehlende ClinVar-Treffer: Findet Ensembl keinen ClinVar-Eintrag, sucht die App jetzt direkt bei ClinVar (NCBI) – mit der eingegebenen Bezeichnung (Gen oder NM-Nummer mit c.-Angabe, auch ohne Transkriptversion), der Bezeichnung laut Ensembl und der GRCh38-Position. Übernommen wird nur ein Eintrag für genau dasselbe Allel (Abgleich über die SPDI von ClinVar); mehrere Einträge werden alle angezeigt, keiner wird ausgewählt.
 - Die ClinVar-Karte zeigt Einstufung, VCV-Nummer, Reviewstatus, Datum und Erkrankung mit Link. Lässt sich die Variante nicht bestätigen, werden ClinVar-Einträge mit genau der eingegebenen Bezeichnung nur als Hinweis gelistet. Gesendet wird nur die Variante.

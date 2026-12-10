@@ -67,7 +67,7 @@ function beleg(id, f, b) {
   if (POP.includes(id)) { const gn = f.src.gnomad || {}; if (gn.status && gn.status !== 'offen' && !L.length) L.push('gnomAD: ' + E.statusText(gn)); }
   return L;
 }
-const quelleName = q => ({ vep: 'Ensembl VEP', gnomad: 'gnomAD', manuell: 'manuell eingetragen', eingabe: 'aus der Eingabe', beispiel: 'Beispielwert' }[q] || q);
+const quelleName = q => ({ 'pvs1-baum': 'Antworten im PVS1-Entscheidungsbaum', vep: 'Ensembl VEP', gnomad: 'gnomAD', manuell: 'manuell eingetragen', eingabe: 'aus der Eingabe', beispiel: 'Beispielwert' }[q] || q);
 const codeMit = (id, l) => id + (l && l !== C(id).def && l !== 'SA' ? '_' + SUF[l] : '');
 
 function sicht(f, b) {
@@ -164,6 +164,7 @@ function detail(id, f, b) {
   const frage = id === 'BA1' ? `Häufiger als der BA1-Grenzwert (${f.grenzen.ba1.v}) in einer Population?` : c.text;
   return `<p class="q">${esc(frage)}</p>
    <h4>Beleg</h4>${bl.length ? `<ul class="ev">${bl.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="hint" style="margin:0">Kein Beleg aus den Datenquellen. Eigenen Beleg in der Begründung angeben (Kennung, z. B. PMID, und kurze Aussage).</p>'}
+   ${id === 'PVS1' ? pvs1Fragen(f) : ''}
    <h4>Vorschlag des Systems</h4><div class="sugbox">${s ? `<b>Erfüllt, ${esc(LV[s.lvl])}</b> · ${esc(s.why)}<br><span class="hint">Zählt in der Bewertung, solange niemand anders entscheidet.</span>` : `<b>${esc(vorschlagText(id, f, b))}</b>`}</div>
    <h4 id="dl-${id}">Fachliche Entscheidung${effektiv ? ` · derzeit gewertet: ${esc(codeMit(id, effektiv))}` : ''}</h4>
    <div class="dec" role="group" aria-labelledby="dl-${id}">${ja}<button type="button" class="chip" data-act="nein" aria-pressed="${cur === 'nein'}">Nicht erfüllt</button><button type="button" class="chip" data-act="na" aria-pressed="${cur === 'na'}">Nicht anwendbar</button><button type="button" class="chip" data-act="offen" aria-pressed="${cur === 'offen'}">Offen, Daten fehlen</button>${s && !hat ? '<button type="button" class="btn sm" data-act="take">Vorschlag bestätigen</button>' : ''}${s && hat && abw ? '<button type="button" class="btn ghost sm" data-act="clear">Zum Vorschlag zurück</button>' : hat ? '<button type="button" class="btn ghost sm" data-act="clear">Entscheidung zurücksetzen</button>' : ''}${d.re ? '<button type="button" class="btn sm" data-act="confirm">Unverändert bestätigen</button>' : ''}</div>
@@ -171,6 +172,24 @@ function detail(id, f, b) {
    <textarea id="why-${id}" data-why="${id}" rows="3" placeholder="Kurz begründen, mit Beleg (z. B. PMID, Datenbankkennung). Keine Patientendaten."${hat ? '' : ' disabled'}>${esc(d.why || '')}</textarea>
    ${hat ? '' : '<p class="hint flag">Zuerst eine Entscheidung wählen, dann begründen.</p>'}
    ${d.re ? '<p class="flag s-re">Erkrankung oder Erbgang wurden geändert. Bitte diese Entscheidung prüfen und bestätigen.</p>' : ''}`;
+}
+// PVS1: geführte Fragen nach Abou Tayoun 2018 (Baum in engine.js)
+function pvs1Fragen(f) {
+  const csq = E.wert(f, 'csq'), q = E.quelle(f, 'csq');
+  if (!E.pvs1Art(csq) || !(q === 'vep' || f.modus === 'beispiel')) return '';
+  const r = E.pvs1Baum(csq, f.pvs1), n = r.offen && E.PVS1_BAUM[r.offen];
+  const erg = r.lvl ? (r.lvl === 'off' ? 'PVS1 nicht anwendbar' : 'Vorschlag: PVS1 ' + LV[r.lvl]) : '';
+  return `<h4>Entscheidungsbaum PVS1 (Abou Tayoun 2018)</h4><div class="pvs1">
+    ${r.schritte.length ? `<ol class="ev">${r.schritte.map(s => `<li>${esc(s.frage)} <b>${esc(s.antwort)}</b> <button type="button" class="linkbtn" data-pvs1-back="${s.id}">ändern</button></li>`).join('')}</ol>` : ''}
+    ${n ? `<p class="q" id="pv-q">${esc(n.frage)}</p>${n.hilfe ? `<p class="hint" style="margin:0 0 6px">${esc(n.hilfe)}</p>` : ''}<div class="dec" role="group" aria-labelledby="pv-q">${n.optionen.map(o => `<button type="button" class="chip" data-pvs1-k="${r.offen}" data-pvs1-w="${o.w}">${esc(o.t)}</button>`).join('')}</div>` : ''}
+    ${erg ? `<p><b>${esc(erg)}</b>. Gilt als Vorschlag, die fachliche Entscheidung unten bleibt maßgeblich.</p>` : ''}
+    ${r.schritte.length ? '<button type="button" class="btn ghost sm" data-pvs1-reset>Alle Antworten zurücksetzen</button>' : ''}</div>`;
+}
+function pvs1Antwort(k, w) {
+  const f = fall(), r = E.pvs1Baum(E.wert(f, 'csq'), f.pvs1), neu = {};
+  for (const s of r.schritte) { if (s.id === k) break; neu[s.id] = f.pvs1[s.id]; }
+  if (w) neu[k] = w;
+  f.pvs1 = neu; U.focus = '#r-PVS1 .pvs1 button'; H.update();
 }
 function zeileHTML(id, f, b, v) {
   const o = U.open.has(id), c = C(id);
@@ -272,6 +291,9 @@ function init(h) {
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t) return; const ds = t.dataset;
     if (t.classList.contains('rh')) { const id = t.id.slice(3); U.open.has(id) ? U.open.delete(id) : U.open.add(id); U.focus = '#rh-' + id; H.update(); return; }
+    if (ds.pvs1K) { pvs1Antwort(ds.pvs1K, ds.pvs1W); return; }
+    if (ds.pvs1Back) { pvs1Antwort(ds.pvs1Back, null); return; }
+    if ('pvs1Reset' in ds) { fall().pvs1 = {}; U.focus = '#rh-PVS1'; H.update(); return; }
     if (ds.act) { entscheide(t.closest('.row').id.slice(2), ds.act, ds.str); return; }
     if (ds.jump) { springe(ds.jump); return; }
     if (ds.filter) { U.filter = ds.filter; U.focus = `#filters [data-filter="${ds.filter}"]`; H.update(); return; }
