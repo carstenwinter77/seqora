@@ -4,6 +4,12 @@ Neueste Version zuerst. **Regel:** Jede Änderung an der App wird hier und im Ar
 
 Versionsnummern: kleine Korrekturen erhöhen die letzte Stelle (0.5.0 → 0.5.1), neue Funktionen die mittlere (0.5.1 → 0.6.0).
 
+## 0.12.0 · 10.12.2026
+- Genspezifische Regeln der ClinGen-Expertengremien (VCEP): Gibt es für das Gen eine Spezifikation im ClinGen-Register (CSpec), lädt die App sie nach dem Auflösen automatisch. Der Variantenkopf nennt das Profil mit Version und Link.
+- Mit Profil gelten die vom VCEP vorgesehenen Stärken: Vorschläge werden darauf begrenzt, nicht anwendbare Kriterien werden nicht vorgeschlagen. Eine Wertung außerhalb des Profils braucht eine Begründung. Die Grenzwerte für BA1, BS1 und PM2 übernimmt die App, wenn sie im VCEP-Text eindeutig stehen. Manuell gesetzte Grenzwerte gehen weiter vor.
+- Bei jedem Kriterium steht der Originaltext des VCEP (englisch). Unter „Profil anzeigen“ lässt sich das Profil für einen Fall abschalten oder eine andere Spezifikation desselben Gens wählen. Der Bericht nennt Profil, Version und Link.
+- Die Profile werden wöchentlich aus dem CSpec-Register geholt (GitHub Action „VCEP-Profile aktualisieren“) und kommen als Pull Request zur Prüfung. CANVIG-UK folgt in einem nächsten Schritt.
+
 ## 0.11.0 · 10.12.2026
 - Antworten der Fachperson umgesetzt: PM2 (unterstützend) wird jetzt vorgeschlagen, wenn die Variante in gnomAD unter 0,002 % liegt oder fehlt (bei fehlender Variante nur mit Abdeckungsdaten). Die Abdeckung wird angezeigt; eine Mindestabdeckung ist noch nicht festgelegt.
 - Treffen zwei oder mehr benigne Kriterien zu, wird PM2 nicht gewertet. Das steht als Vermerk in der Ergebnisleiste und im Bericht.

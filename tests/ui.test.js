@@ -24,7 +24,7 @@ test.before(async () => {
 test.after(async () => { await browser?.close(); server?.close(); });
 
 const GN_OK = { data: { variant: { variant_id: '17-43106487-A-C', rsids: ['rs28897672'], joint: { ac: 1, an: 1600000, homozygote_count: 0, faf95: { popmax: 0.0000166, popmax_population: 'nfe' }, populations: [{ id: 'nfe', ac: 1, an: 1100000 }] } } } };
-async function seite({ width = 1440, height = 900, gnomadFehler = false } = {}) {
+async function seite({ width = 1440, height = 900, gnomadFehler = false, vcep = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height } });
   const page = await ctx.newPage();
   const fehler = []; page.on('pageerror', e => fehler.push(e.message));
@@ -34,6 +34,7 @@ async function seite({ width = 1440, height = 900, gnomadFehler = false } = {}) 
   await page.route(/rest\.ensembl\.org\/sequence/, r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ seq: 'A'.repeat(200) }) }));
   await page.route(/eutils\.ncbi\.nlm\.nih\.gov/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(r.request().url().includes('esearch') ? { esearchresult: { idlist: [] } } : { result: { uids: [] } }) }));
   await page.route(/gnomad\.broadinstitute\.org/, r => st.gnomadFehler ? r.fulfill({ status: 503, body: 'down' }) : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(GN_OK) }));
+  if (vcep) await page.route(/\/vcep\//, r => { const n = r.request().url().split('/vcep/')[1]; const b = vcep[n]; return b ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(b) }) : r.fulfill({ status: 404, body: '' }); });
   await page.goto(base);
   await page.evaluate(() => { try { localStorage.setItem('seqora-version-gesehen', 'x'); } catch { } });
   return { page, ctx, fehler, st };
@@ -119,3 +120,37 @@ for (const [w, h, z] of [[1440, 900, 1], [760, 900, 1], [400, 800, 1], [1280, 80
     await ctx.close();
   });
 }
+
+// Synthetisches VCEP-Profil für BRCA1 (Aufbau wie CSpec, Inhalt erfunden)
+const I = require('../tools/cspec-import.js');
+const NA = 'Not Applicable for this VCEP', JA = 'Applicable with VCEP specification';
+const stk = m => ['Stand Alone', 'Very Strong', 'Strong', 'Moderate', 'Supporting'].map(l => ({ label: l, applicability: m[l] ? JA : NA, description: m[l] || '' }));
+const PROFIL = I.profilAus({ '@id': '.../SequenceVariantInterpretation/id/GN998', label: 'Test-Spezifikation BRCA1', version: '9.1', cspecStatus: 'Released', affiliation: { label: 'Test VCEP' },
+  ruleSets: [{ genes: [{ label: 'BRCA1' }], criteriaCodes: [
+    { label: 'PM2', evidenceStrengths: stk({ Supporting: 'Absent from gnomAD' }) },
+    { label: 'PS3', evidenceStrengths: stk({ Strong: 'Validated assay', Supporting: 'Other assay' }) },
+    { label: 'BP7', evidenceStrengths: stk({}) }] }] });
+const VCEP = { 'index.json': { abgerufen: '2026-12-10', gene: { BRCA1: [{ id: 'GN998', vcep: 'Test VCEP', version: '9.1', status: 'Released' }] } }, 'GN998.json': PROFIL };
+
+test('VCEP-Profil: wird geladen, im Kopf genannt, begrenzt Stärken und lässt sich abschalten', opts, async () => {
+  const { page, ctx, fehler } = await seite({ vcep: VCEP });
+  await aufloesen(page);
+  await page.waitForFunction(() => !!window.seqoraFall().vcep);
+  await page.waitForFunction(() => /Test VCEP/.test(document.getElementById('profName').textContent));
+  // FAF 0,0017 % liegt unter 0,002 %, das Profil verlangt aber Fehlen in gnomAD → kein PM2
+  let f = await page.evaluate(() => { const E = window.SeqoraEngine, b = E.bewerten(window.seqoraFall()); return { pm2: !!b.vorschlaege.PM2, rep: document.getElementById('report').value }; });
+  assert.equal(f.pm2, false);
+  assert.match(f.rep, /genspezifisch Test-Spezifikation BRCA1 \(Version 9.1/);
+  await page.click('[data-tab="ev"], #t-ev');
+  await page.click('#rh-PS3');
+  const knoepfe = await page.locator('#r-PS3 [data-act="ja"]').allTextContents();
+  assert.deepEqual(knoepfe, ['Erfüllt, unterstützend', 'Erfüllt, stark']);
+  assert.match(await page.textContent('#r-PS3'), /Validated assay/);
+  await page.click('#showProf');
+  if (process.env.SEQORA_BILD) await page.screenshot({ path: process.env.SEQORA_BILD });
+  await page.click('[data-vcep-aus]');
+  f = await page.evaluate(() => { const E = window.SeqoraEngine, b = E.bewerten(window.seqoraFall()); return { pm2: !!b.vorschlaege.PM2, name: document.getElementById('profName').textContent }; });
+  assert.equal(f.pm2, true, 'ohne Profil gilt 0,002 %');
+  assert.doesNotMatch(f.name, /Test VCEP/);
+  assert.deepEqual(fehler, []); await ctx.close();
+});

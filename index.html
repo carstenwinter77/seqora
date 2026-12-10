@@ -414,7 +414,7 @@ window.seqoraFall=()=>fall; // für Tests und die Oberfläche
 function neuerFall(input,keepKontext){
   if(laden){laden.ctl.abort();laden=null}
   const alt=fall;fall=E.neuerFall(input,++rev);
-  if(keepKontext)fall.kontext={...alt.kontext};
+  if(keepKontext)fall.kontext={...alt.kontext,vcepAus:false};
   ladeKnopf(false);$('status').innerHTML='';
   return fall;
 }
@@ -496,6 +496,21 @@ function update(){const b=E.bewerten(fall);letzte=b;chips();links();renderResult
 // Es wird nur die Variante übertragen, nie Patientendaten. Antworten werden nur übernommen,
 // wenn sie zum noch aktiven Fall gehören.
 function st(msg,cls,f){if(f&&f!==fall)return;const d=document.createElement('div');d.textContent=msg;if(cls)d.className=cls;$('status').appendChild(d)}
+// Genspezifische Profile (ClinGen VCEP) aus vcep/ – gleiche Herkunft wie die App, es wird nichts nach außen gesendet
+let vcepIndex=null;
+async function ladeVcep(f,id){
+  const gen=f.identitaet&&f.identitaet.gene;if(!gen)return;
+  try{
+    if(!vcepIndex){const r=await fetch('vcep/index.json');if(!r.ok)throw new Error('HTTP '+r.status);vcepIndex=await r.json()}
+    f.vcepStand=vcepIndex.abgerufen||null;
+    const kand=E.vcepKandidaten(vcepIndex,gen);f.vcepKandidaten=kand;
+    if(!kand.length){f.vcep=null;return}
+    const wahl=id?kand.find(x=>x.id===id):kand[0];if(!wahl)return;
+    const r=await fetch(`vcep/${encodeURIComponent(wahl.id)}.json`);if(!r.ok)throw new Error('HTTP '+r.status);
+    const p=await r.json();if(f!==fall&&!id)return;
+    f.vcep=p;st(`Genspezifisches Profil: ${E.profilName(p)} (ClinGen CSpec, Stand ${vcepIndex.abgerufen}).`,'ok',f);
+  }catch(e){f.vcepFehler=e.message;st(`Genspezifische Profile nicht ladbar (${e.message}). Es gilt das allgemeine Profil.`,'err',f)}
+}
 const ENS='https://rest.ensembl.org',GNOMAD='https://gnomad.broadinstitute.org/api';
 async function getJson(url,opt={},signal,tries=2){
   for(let i=0;i<tries;i++){
@@ -604,6 +619,7 @@ async function ladeFall(f,signal){
   W('gene',vep.gene);W('hgvsc',vep.hgvsc);W('hgvsp',vep.hgvsp);W('csq',vep.csq);W('revel',vep.revel);W('sai',vep.sai);W('am',vep.am);
   f.src.clinvar={...vep.clinvar,quelle:'Ensembl VEP',zeit:jetzt()};
   zeigeFall();
+  ladeVcep(f).then(()=>{if(f===fall)update()});
   st(`Ensembl VEP: ${aid} · ${vep.transcript}${vep.mane?' (MANE Select)':''} · ${E.csqName(vep.csq)} · ${['REVEL','SpliceAI','AlphaMissense'].filter((x,i)=>[vep.revel,vep.sai,vep.am][i]!==null).join(', ')||'keine Scores'}.`,'ok',f);
   for(const h of vep.hinweise)st('Hinweis: '+h,null,f);
   update();
@@ -736,7 +752,7 @@ f:['ACMG-Evidenz',`<p>Jede Zeile ist ein Kriterium, gruppiert nach Population, V
 <p><b>Konflikte:</b> Widersprüchliche Paare (z. B. PP3 + BP4, PVS1 + PM4, PM2 + BA1) sperren die Einstufung, bis eines abgewählt ist. Paare, die nur mit Begründung zusammen gelten dürfen (z. B. PVS1 + PP3, PS2 + PM6), brauchen eine Begründung im Konfliktkasten.</p>
 <p>Grundlage: Richards et al. 2015 mit ClinGen-SVI-Ergänzungen. Genspezifische Regeln der ClinGen-Expertengremien (VCEP) gehen vor und sind noch nicht eingebaut.</p>`],
 ctx:['Kurationskontext',`<p>Eine Variante wird für eine bestimmte Erkrankung und einen Erbgang bewertet. Der <b>Erbgang</b> ist Pflicht (auch „unbekannt“ ist möglich). Die <b>Erkrankung</b> wird für einen BS1-Vorschlag gebraucht und bleibt im Browser.</p>
-<p>Das <b>Regelprofil</b> legt fest, welche Regeln gelten. Derzeit gibt es ein allgemeines Profil (ACMG/AMP 2015, ClinGen SVI, Punkte nach Tavtigian 2020). Genspezifische Expertenprofile (ClinGen VCEP) sind noch nicht hinterlegt. „Profil anzeigen“ nennt Version, Geltungsbereich und Grundlagen.</p>
+<p>Das <b>Regelprofil</b> legt fest, welche Regeln gelten. Grundlage ist das allgemeine Profil (ACMG/AMP 2015, ClinGen SVI, Punkte nach Tavtigian 2020). Gibt es für das Gen eine Spezifikation eines ClinGen-Expertengremiums (VCEP), lädt die App sie automatisch: Dann gelten deren anwendbare Stärken und, soweit eindeutig, deren Grenzwerte für BA1, BS1 und PM2. Der Originaltext des VCEP steht bei jedem Kriterium. „Profil anzeigen“ nennt Version, Link und erlaubt, das Profil abzuschalten.</p>
 <p>Werden Erkrankung oder Erbgang geändert, markiert Seqora alle bisherigen Entscheidungen mit „Neu prüfen“. Sie bleiben gespeichert und lassen sich einzeln oder gesammelt bestätigen.</p>`],
 src:['Quellen',`<p>Jede Karte zeigt den Abrufstatus, das Release, worauf sich der Treffer bezieht (Allel auf GRCh38, Transkript) und die Abrufzeit.</p>
 <ul><li><b>Abgerufen</b>: Daten liegen vor. <b>Nicht gefunden</b>: Die Datenbank hat geantwortet, das Allel ist dort nicht enthalten – das ist ein echter Befund.</li><li><b>Fehler</b> oder <b>Teilabruf</b>: keine oder unvollständige Antwort. Die Häufigkeit gilt dann als unbekannt, nicht als „fehlend“; daraus folgt kein Kriterium.</li><li><b>Mehrdeutig</b>: Die Eingabe passt zu mehreren Allelen, bitte die genomische Position angeben.</li></ul>
@@ -787,6 +803,7 @@ applySet();
 // REGEL: Jede Änderung an der App bekommt hier oben einen neuen Eintrag (neueste zuerst)
 // und denselben Eintrag in CHANGELOG.md. Auch umgesetzte Vorschläge aus „Änderung vorschlagen“.
 const CHANGELOG=[
+ {v:'0.12.0',d:'10.12.2026',items:['Genspezifische Regeln der ClinGen-Expertengremien (VCEP): Gibt es für das Gen eine Spezifikation im ClinGen-Register (CSpec), lädt die App sie nach dem Auflösen automatisch. Der Variantenkopf nennt das Profil mit Version und Link.','Mit Profil gelten die vom VCEP vorgesehenen Stärken: Vorschläge werden darauf begrenzt, nicht anwendbare Kriterien werden nicht vorgeschlagen. Eine Wertung außerhalb des Profils braucht eine Begründung. Die Grenzwerte für BA1, BS1 und PM2 übernimmt die App, wenn sie im VCEP-Text eindeutig stehen. Manuell gesetzte Grenzwerte gehen weiter vor.','Bei jedem Kriterium steht der Originaltext des VCEP (englisch). Unter „Profil anzeigen“ lässt sich das Profil für einen Fall abschalten oder eine andere Spezifikation desselben Gens wählen. Der Bericht nennt Profil, Version und Link.','Die Profile werden wöchentlich aus dem CSpec-Register geholt (GitHub Action „VCEP-Profile aktualisieren“) und kommen als Pull Request zur Prüfung. CANVIG-UK folgt in einem nächsten Schritt.']},
  {v:'0.11.0',d:'10.12.2026',items:['Antworten der Fachperson umgesetzt: PM2 (unterstützend) wird jetzt vorgeschlagen, wenn die Variante in gnomAD unter 0,002 % liegt oder fehlt (bei fehlender Variante nur mit Abdeckungsdaten). Die Abdeckung wird angezeigt; eine Mindestabdeckung ist noch nicht festgelegt.','Treffen zwei oder mehr benigne Kriterien zu, wird PM2 nicht gewertet. Das steht als Vermerk in der Ergebnisleiste und im Bericht.','PVS1-Entscheidungsbaum (Abou Tayoun 2018) als geführte Fragen in der Zeile PVS1: Krankheitsmechanismus, NMD, relevantes Transkript, entscheidende Region, Anteil des Proteins, bei Spleißvarianten die Folge für den Leserahmen, bei Start-Verlust alternative Startcodons. Das Ergebnis wird als Vorschlag mit Begründung übernommen, die Antworten stehen im Bericht.','„Fragen an die Fachperson“ enthält drei Rückfragen zu dem, was noch offen ist (Mindestabdeckung für PM2, Widerspruchsregel 2015, Kennzahl für BA1).']},
  {v:'0.10.0',d:'10.12.2026',items:['Fehlende ClinVar-Treffer: Findet Ensembl keinen ClinVar-Eintrag, sucht die App jetzt direkt bei ClinVar (NCBI) – mit der eingegebenen Bezeichnung (Gen oder NM-Nummer mit c.-Angabe, auch ohne Transkriptversion), der Bezeichnung laut Ensembl und der GRCh38-Position. Übernommen wird nur ein Eintrag für genau dasselbe Allel (Abgleich über die SPDI von ClinVar); mehrere Einträge werden alle angezeigt, keiner wird ausgewählt.','Die ClinVar-Karte zeigt Einstufung, VCV-Nummer, Reviewstatus, Datum und Erkrankung mit Link. Lässt sich die Variante nicht bestätigen, werden ClinVar-Einträge mit genau der eingegebenen Bezeichnung nur als Hinweis gelistet. Gesendet wird nur die Variante.']},
  {v:'0.9.0',d:'08.12.2026',items:['„Fragen an die Fachperson“ oben rechts: offene fachliche Entscheidungen (PM2-Abdeckung, Widerspruch nach Tabelle 5, BA1-Kennzahl, Krankheitsprofile, PVS1) direkt in der App beantworten. Die Antworten werden öffentlich als GitHub-Issue gespeichert, Entwürfe bleiben bis zum Absenden im Browser.']},
@@ -815,7 +832,7 @@ function showNews(){
 document.addEventListener('click',e=>{if(e.target.closest('[data-log]')){e.preventDefault();openLog()}});
 showNews();
 
-SeqoraUI.init({fall:()=>fall,update,load,version:()=>VERSION,helpBtn});
+SeqoraUI.init({fall:()=>fall,update,load,version:()=>VERSION,helpBtn,vcep:id=>ladeVcep(fall,id).then(update)});
 zeigeFall();update();renderHist();
 }
 </script>

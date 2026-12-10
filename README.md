@@ -101,7 +101,7 @@ Abgefragt werden `rest.ensembl.org` und `gnomad.broadinstitute.org`. Erkrankung,
 - PM2-Grenzwert 0,002 % und „PM2 entfällt bei zwei benignen Kriterien“ sind Festlegungen der Fachperson (10.12.2026). Bei „fehlt in gnomAD“ zeigt die App die mittlere Abdeckung an der Position; eine Mindestabdeckung ist noch nicht festgelegt.
 - SpliceAI und REVEL stammen aus der Vorberechnung von Ensembl. Bei größeren Indels fehlen sie oft.
 - Der PVS1-Entscheidungsbaum (Abou Tayoun 2018) deckt Nonsense, Frameshift, Spleißstellen ±1/2 und Start-Verlust ab, nicht Exon-Deletionen oder -Duplikationen.
-- Keine genspezifischen Regeln der ClinGen-Expertengremien (VCEP). Krankheitsabhängige Schwellen (BS1, PM2) werden deshalb nicht automatisch angewendet.
+- Genspezifische Regeln der ClinGen-Expertengremien (VCEP) werden aus dem CSpec-Register übernommen, soweit sie maschinenlesbar sind: anwendbare Stärken je Kriterium und eindeutig lesbare Grenzwerte für BA1, BS1 und PM2. Alles Weitere (z. B. genspezifische PVS1-Regeln, PM1-Regionen, eigene Vorhersage-Schwellen) zeigt die App nur als Originaltext beim Kriterium. CANVIG-UK-Vorgaben sind noch nicht eingebaut.
 - Die App liefert einen Vorschlag und ist nicht klinisch validiert.
 - Die öffentlichen Dienste können langsam sein oder kurz ausfallen. Dann zeigt die App einen Fehler, und man kann die Werte von Hand eintragen.
 - Franklin und VarSome sind nur als Links eingebunden (ihre Schnittstellen brauchen eine Lizenz).
@@ -109,7 +109,7 @@ Abgefragt werden `rest.ensembl.org` und `gnomad.broadinstitute.org`. Erkrankung,
 
 ## Offene Punkte
 
-- Genspezifische Regeln von ClinGen (VCEP) und CANVIG-UK für alle Gene, wo vorhanden, als versionierte Profile einbinden (Wunsch der Fachperson).
+- CANVIG-UK-Vorgaben genspezifisch einbinden (ClinGen-VCEP-Profile sind seit 0.12.0 da).
 - Mindestabdeckung für PM2, Widerspruchsregel 2015 und BA1-Kennzahl (Rückfragen an die Fachperson).
 - Optional: API-Zugang für Franklin und VarSome; Fragen an die Leitlinien mit Zitat.
 - Regelwerk austauschbar halten (ACMG/AMP Version 4 ist angekündigt).
@@ -124,6 +124,7 @@ Mehr Hintergrund in [PROJEKTWISSEN.md](PROJEKTWISSEN.md).
 - Walker et al. 2023, Spleißempfehlungen – https://pmc.ncbi.nlm.nih.gov/articles/PMC10357475/
 - Abou Tayoun et al. 2018, PVS1-Entscheidungsbaum
 - ClinGen SVI – https://clinicalgenome.org/working-groups/sequence-variant-interpretation/
+- ClinGen Criteria Specification Registry (VCEP-Spezifikationen) – https://cspec.clinicalgenome.org/
 
 ## Änderungen und Versionen
 
@@ -138,6 +139,7 @@ Maskottchen „Seq“, App-Icons und Farben stammen aus dem Seqora-Web-App-Set (
 - `index.html` – Seite (HTML, CSS, Datenabruf, Fallverwaltung, Verlauf, Hilfe).
 - `ui.js` – Oberfläche des Kurationsarbeitsplatzes: Variantenkopf, Quellenkarten, Evidenzmatrix, Ergebnisleiste, Berichtsvorschau. Rechnet nichts Fachliches selbst, sondern zeigt, was `engine.js` liefert.
 - `engine.js` – die Fachlogik ohne Oberfläche: Eingabe prüfen, Allel ausrichten, VEP- und gnomAD-Antworten auswerten, Regeln, Konflikte, Punkte, Regeln 2015, Bericht. Jede Ebene ist mit festen Testdaten prüfbar.
+- `vcep/` – genspezifische Profile aus dem ClinGen-CSpec-Register (`index.json` plus eine Datei je Spezifikation). Erzeugt von `tools/cspec-import.js`, wöchentlich per GitHub Action `.github/workflows/vcep.yml`.
 - `vorschlag.js` – „Änderung vorschlagen“; `relay/` – kleiner Dienst, der daraus GitHub-Issues macht.
 - `tests/` – automatische Tests: `node --test tests/*.test.js` (Node 20+; die Browser-Tests brauchen Playwright mit Chromium und simulieren Ensembl und gnomAD, es gehen keine Anfragen nach außen).
 
