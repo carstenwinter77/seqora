@@ -15,10 +15,10 @@
 (function (root) {
 'use strict';
 
-const ENGINE_VERSION = '1.2.0';
+const ENGINE_VERSION = '1.3.0';
 const REGELWERK = {
   id: 'allgemein',
-  version: '2026-12-08',
+  version: '2026-12-10',
   name: 'Allgemein: ACMG/AMP 2015, ClinGen SVI, Punkte nach Tavtigian 2020',
   hinweis: 'Kein krankheitsspezifisches Profil (VCEP). Krankheitsabhängige Schwellen werden nicht automatisch angewendet.'
 };
@@ -96,7 +96,52 @@ function ba1Ausnahme(alleleId) { return BA1_AUSNAHMEN.liste.find(x => x.id === a
 const STANDARD = {
   ba1: 0.05,          // ClinGen SVI (Ghosh 2018)
   ba1MinAN: 2000,     // „population dataset of at least 2,000 observed alleles“ (Ghosh 2018)
+  pm2: 0.00002,       // PM2 unterstützend unter 0,002 % (Festlegung der Fachperson, 10.12.2026)
+  pm2Benigne: 2,      // ab so vielen benignen Kriterien wird PM2 nicht gewertet (Festlegung der Fachperson, 10.12.2026)
 };
+const FESTLEGUNG = 'Festlegung der Fachperson vom 10.12.2026';
+
+// ---------- PVS1-Entscheidungsbaum (Abou Tayoun 2018, ClinGen SVI) ----------
+// Knoten: Frage mit Antworten; jede Antwort führt zum nächsten Knoten (weiter) oder zu einem Ergebnis (lvl).
+// lvl 'off' = PVS1 nicht anwendbar. Exon-Deletionen und Duplikationen sind nicht abgebildet.
+const PVS1_BAUM = {
+  mech: { frage: 'Ist Funktionsverlust (Loss of Function) ein belegter Krankheitsmechanismus für dieses Gen?', hilfe: 'Zum Beispiel ClinGen-Haploinsuffizienz-Score 3 oder mehrere gesicherte verkürzende pathogene Varianten.',
+    optionen: [{ w: 'ja', t: 'Ja', weiter: '@art' }, { w: 'nein', t: 'Nein oder unklar', lvl: 'off' }] },
+  spl: { frage: 'Welche Folge hat die Spleißstellenvariante (vorhergesagt oder in RNA-Daten belegt)?', hilfe: 'Exon-Überspringen oder Nutzung einer kryptischen Spleißstelle.',
+    optionen: [{ w: 'nmd', t: 'Leserahmen verschoben, NMD erwartet', weiter: 'trx' }, { w: 'kein_nmd', t: 'Leserahmen verschoben, kein NMD', weiter: 'krit' }, { w: 'inframe', t: 'Leserahmen bleibt erhalten', weiter: 'krit' }] },
+  nmd: { frage: 'Wird nonsense-vermittelter mRNA-Abbau (NMD) erwartet?', hilfe: 'Kein NMD, wenn der neue Stopp im letzten Exon oder in den letzten 50 Nukleotiden des vorletzten Exons liegt.',
+    optionen: [{ w: 'ja', t: 'Ja, NMD erwartet', weiter: 'trx' }, { w: 'nein', t: 'Nein, entgeht dem NMD', weiter: 'krit' }] },
+  trx: { frage: 'Liegt die Variante in einem Exon, das im biologisch relevanten Transkript vorkommt?',
+    optionen: [{ w: 'ja', t: 'Ja', lvl: 'VS' }, { w: 'nein', t: 'Nein', lvl: 'off' }] },
+  krit: { frage: 'Ist der wegfallende oder veränderte Bereich für die Funktion des Proteins entscheidend?', hilfe: 'Zum Beispiel eine funktionelle Domäne mit gesicherten pathogenen Missense-Varianten.',
+    optionen: [{ w: 'ja', t: 'Ja', lvl: 'S' }, { w: 'nein', t: 'Nein oder unbekannt', weiter: 'haeufig' }] },
+  haeufig: { frage: 'Sind Funktionsverlust-Varianten in diesem Exon in der Bevölkerung häufig, oder fehlt das Exon im biologisch relevanten Transkript?',
+    optionen: [{ w: 'ja', t: 'Ja', lvl: 'off' }, { w: 'nein', t: 'Nein', weiter: 'anteil' }] },
+  anteil: { frage: 'Entfernt die Variante mehr als 10 % des Proteins?',
+    optionen: [{ w: 'ja', t: 'Ja', lvl: 'S' }, { w: 'nein', t: 'Nein', lvl: 'M' }] },
+  start: { frage: 'Nutzt ein anderes funktionelles Transkript ein anderes Startcodon?',
+    optionen: [{ w: 'ja', t: 'Ja', lvl: 'off' }, { w: 'nein', t: 'Nein', weiter: 'oberhalb' }] },
+  oberhalb: { frage: 'Sind pathogene Varianten zwischen dem Startcodon und dem nächsten möglichen Startcodon im Leserahmen bekannt?',
+    optionen: [{ w: 'ja', t: 'Ja, mindestens eine', lvl: 'M' }, { w: 'nein', t: 'Nein', lvl: 'P' }] }
+};
+// Einstieg nach Art der Variante
+function pvs1Art(csq) { return csq === 'start_lost' ? 'start' : (csq === 'splice_donor_variant' || csq === 'splice_acceptor_variant') ? 'spl' : (csq === 'stop_gained' || csq === 'frameshift_variant') ? 'nmd' : null; }
+// Durchläuft den Baum mit den gegebenen Antworten.
+// Ergebnis: {schritte:[{id,frage,antwort}], offen: Knoten-ID der nächsten Frage oder null, lvl: 'VS'|'S'|'M'|'P'|'off'|null}
+function pvs1Baum(csq, antworten) {
+  const art = pvs1Art(csq), a = antworten || {}, schritte = [];
+  if (!art) return { schritte, offen: null, lvl: null, art: null };
+  let k = 'mech';
+  for (let n = 0; n < 12; n++) {
+    const node = PVS1_BAUM[k], o = node.optionen.find(x => x.w === a[k]);
+    if (!o) return { schritte, offen: k, lvl: null, art };
+    schritte.push({ id: k, frage: node.frage, antwort: o.t });
+    if (o.lvl) return { schritte, offen: null, lvl: o.lvl, art };
+    k = o.weiter === '@art' ? art : o.weiter;
+  }
+  return { schritte, offen: null, lvl: null, art };
+}
+const pvs1Pfad = r => r.schritte.map(s => `${s.frage} – ${s.antwort}`).join(' → ');
 // gnomAD-Gruppen für grpmax (wie gnomAD selbst: ohne Amish, Aschkenasim, Finnen, Nahost, Sonstige)
 const GRP = ['afr', 'amr', 'eas', 'nfe', 'sas'];
 const GNAME = { afr: 'Afrikanisch', amr: 'Amerikanisch/Latino', eas: 'Ostasiatisch', nfe: 'Europäisch (nicht finnisch)', sas: 'Südasiatisch' };
@@ -413,6 +458,7 @@ function neuerFall(input, rev) {
     werte: {},                          // name → {v, src:'vep'|'gnomad'|'manuell'|'eingabe'|'beispiel'}
     grenzen: { ba1: { v: STANDARD.ba1, src: 'standard' }, bs1: { v: null, src: null } },
     entscheidungen: {},                 // id → {lvl:'off'|'P'|'M'|'S'|'VS'|'SA', why:''}
+    pvs1: {},                           // Antworten im PVS1-Entscheidungsbaum: Knoten-ID → Antwort
     konfliktNotizen: {},                // Konflikt-ID → Begründung
     notiz: ''
   };
@@ -455,16 +501,25 @@ function regeln(f) {
       else B('BS1', `${fl} ${fmt(fv)} > ${bs1} – für einen Vorschlag braucht es bestätigte gnomAD-Daten und die Angabe der Erkrankung.`);
     }
   }
+  const pm2 = STANDARD.pm2, pm2T = '0,002 %';
   if (gn.status === 'nicht_gefunden') {
     const cov = gn.abdeckung;
     const c = cov ? [cov.exome && `Exom Ø ${cov.exome.mean.toFixed(0)}×`, cov.genome && `Genom Ø ${cov.genome.mean.toFixed(0)}×`].filter(Boolean).join(', ') : 'Abdeckung nicht abrufbar';
-    B('PM2', `Fehlt in gnomAD v4 (exakte Abfrage, ${c}). PM2 unterstützend möglich, wenn die Abdeckung ausreicht und es zur Erkrankung passt – bitte selbst entscheiden.`);
+    if (bestaetigt && cov) {
+      vor.PM2 = { lvl: 'P', why: `Fehlt in gnomAD v4 (exakte Abfrage, ${c}); Grenzwert unter ${pm2T} (${FESTLEGUNG})`, quelle: 'gnomad' };
+      B('PM2', 'Eine Mindestabdeckung für PM2 ist noch nicht festgelegt. Abdeckung an der Position bitte selbst prüfen.');
+    } else B('PM2', `Fehlt in gnomAD v4 (exakte Abfrage, ${c}). ${cov ? 'Variante noch nicht bestätigt' : 'Ohne Abdeckungsdaten'} kein automatischer PM2-Vorschlag – bitte selbst entscheiden.`);
   } else if (gn.status === 'fehler' || gn.status === 'teil') {
     B('PM2', 'gnomAD-Daten fehlen oder sind unvollständig – daraus folgt kein PM2.');
+  } else if (af !== null && afSrc === 'gnomad' && gn.status === 'ok' && af < pm2) {
+    if (bestaetigt) vor.PM2 = { lvl: 'P', why: `Höchste Gruppenfrequenz ${fmt(af)} unter ${pm2T} (${FESTLEGUNG})`, quelle: 'gnomad' };
+    else B('PM2', `Höchste Gruppenfrequenz ${fmt(af)} unter ${pm2T}, Variante aber noch nicht bestätigt.`);
   } else if (af !== null && f.kontext.inh === 'AR' && af <= 0.0001 && afSrc === 'gnomad') {
-    B('PM2', `Rezessiv, höchste Gruppenfrequenz ${fmt(af)}. PM2 unterstützend möglich – Schwelle krankheitsspezifisch prüfen.`);
+    B('PM2', `Rezessiv, höchste Gruppenfrequenz ${fmt(af)} (über ${pm2T}). PM2 unterstützend möglich – Schwelle krankheitsspezifisch prüfen.`);
   } else if (afSrc === 'manuell' && af === 0) {
     B('PM2', 'Häufigkeit 0 manuell eingetragen – kein belegtes Nichtvorkommen, daher kein PM2-Vorschlag.');
+  } else if (afSrc === 'manuell' && af !== null && af < pm2) {
+    B('PM2', `Häufigkeit ${fmt(af)} manuell eingetragen, unter ${pm2T}. PM2 bitte selbst prüfen.`);
   }
   if (faf !== null && af !== null && faf > af * 1.0001) B('BA1', `FAF95 (${fmt(faf)}) ist größer als die höchste Gruppenfrequenz (${fmt(af)}) – bitte Werte prüfen.`);
   if (istZahl(hom) && hom > 0) B('BS2', `${hom} Homozygote in gnomAD. BS2 nur, wenn gesunder Phänotyp im relevanten Alter und vollständige Penetranz belegt sind.`);
@@ -472,7 +527,12 @@ function regeln(f) {
   // --- Art der Variante ---
   const lof = LOF.includes(csq);
   if (lof) {
-    if (csqSrc === 'vep') B('PVS1', 'Nullvariante laut VEP. PVS1 nur nach dem Entscheidungsbaum (Abou Tayoun 2018) setzen: Funktionsverlust als Mechanismus belegt? NMD? Letztes Exon? Alternatives Spleißen oder Startcodon?');
+    if (csqSrc === 'vep' || f.modus === 'beispiel') {
+      const r = pvs1Baum(csq, f.pvs1);
+      if (r.lvl && r.lvl !== 'off') vor.PVS1 = { lvl: r.lvl, why: `Entscheidungsbaum (Abou Tayoun 2018): ${pvs1Pfad(r)}`, quelle: 'pvs1-baum' };
+      else if (r.lvl === 'off') B('PVS1', `Laut Entscheidungsbaum nicht anwendbar: ${pvs1Pfad(r)}`);
+      else B('PVS1', `Nullvariante laut VEP. Für einen PVS1-Vorschlag die Fragen des Entscheidungsbaums beantworten (${r.schritte.length ? 'weiter bei: ' + PVS1_BAUM[r.offen].frage : 'Abou Tayoun 2018'}).`);
+    }
     else B('PVS1', 'Art der Variante stammt aus der Eingabe, nicht aus dem Datenabruf. PVS1 erst nach Bestätigung der Konsequenz prüfen.');
   }
   if (INFR.includes(csq)) B('PM4', 'Proteinlänge verändert. PM4 nur außerhalb von Repeat-Regionen und nicht zusammen mit PVS1 – bitte selbst prüfen.');
@@ -577,6 +637,14 @@ function regeln2015(e) {
 function bewerten(f) {
   const { vorschlaege, beobachtungen } = regeln(f);
   const e = wirksam(f, vorschlaege);
+  const hinweise = [];
+  // Festlegung der Fachperson: bei mindestens zwei benignen Kriterien wird PM2 nicht gewertet (mit Vermerk)
+  const benigne = Object.keys(e).filter(id => C(id).side === 'B');
+  if (e.PM2 && benigne.length >= STANDARD.pm2Benigne) {
+    delete e.PM2;
+    const t = `PM2 nicht gewertet, weil ${benigne.length} benigne Kriterien zutreffen (${benigne.join(', ')}; ${FESTLEGUNG}).`;
+    beobachtungen.push({ id: 'PM2', text: t }); hinweise.push(t);
+  }
   const kon = konflikte(e, f);
   const pk = punkte(e);
   const r15 = regeln2015(e);
@@ -590,7 +658,6 @@ function bewerten(f) {
   }
   for (const k of kon) if (!k.geloest) sperren.push(k.art === 'exklusiv' ? `Konflikt ${k.kriterien.join(' + ')}: ${k.text} Eines davon abwählen.` : `Konflikt ${k.kriterien.join(' + ')}: ${k.text}`);
   if (f.input && !Object.keys(e).length && !sperren.length) sperren.push('Noch keine Kriterien bewertet.');
-  const hinweise = [];
   if (f.grenzen.ba1.src === 'manuell') hinweise.push(`BA1-Grenzwert manuell auf ${f.grenzen.ba1.v} gesetzt (Standard ${STANDARD.ba1}).`);
   if (f.modus === 'beispiel') hinweise.push('BEISPIEL mit fiktiven Werten – kein realer Befund.');
   return {
@@ -640,6 +707,8 @@ function bericht(f, b, meta) {
   const aus = Object.entries(f.entscheidungen).filter(([id, m]) => m && m.lvl === 'off' && C(id));
   if (aus.length) { L.push('', 'Nicht gewertet (Entscheidung der Fachperson):'); for (const [id, m] of aus) L.push(`  ${id}: ${ST[m.status] || 'nicht erfüllt'}${vor[id] ? ' (Vorschlag aus den Daten war ' + LV[vor[id].lvl] + ')' : ''}${m.why ? ' – Begründung: ' + m.why : ''}`); }
   for (const k of b.punkte.korrekturen) L.push(`  Korrektur: ${k.text} (${k.pkt})`);
+  const pv = pvs1Baum(wert(f, 'csq'), f.pvs1);
+  if (pv.schritte.length) { L.push('', 'PVS1-Entscheidungsbaum (Abou Tayoun 2018):'); for (const s of pv.schritte) L.push(`  ${s.frage} – ${s.antwort}`); L.push(`  Ergebnis: ${pv.lvl ? (pv.lvl === 'off' ? 'nicht anwendbar' : 'PVS1 ' + LV[pv.lvl]) : 'noch nicht vollständig beantwortet'}`); }
   if (b.beobachtungen.length) { L.push('', 'Beobachtungen (nicht gewertet):'); for (const o of b.beobachtungen) L.push(`  ${o.id}: ${o.text}`); }
   if (b.konflikte.length) { L.push('', 'Konflikte:'); for (const k of b.konflikte) L.push(`  ${k.kriterien.join(' + ')}: ${k.geloest ? 'begründet – ' + k.begruendung : 'offen'}`); }
   L.push('');
@@ -648,7 +717,7 @@ function bericht(f, b, meta) {
   L.push(`Regeln 2015 (Vergleich): ${b.regeln2015.label}`);
   for (const h of [...b.hinweise, ...b.regeln2015.hinweise]) L.push('Hinweis: ' + h);
   if (f.notiz && f.notiz.trim()) L.push('Notiz: ' + f.notiz.trim());
-  L.push('', 'Grundlage: Richards 2015; Tavtigian 2020; ClinGen SVI (PM2, PVS1, BA1-Ausnahmen nach Ghosh 2018, PP3/BP4 nach Pejaver 2022, Spleißen nach Walker 2023).', 'Softwarevorschlag – fachliche Prüfung erforderlich.');
+  L.push('', 'Grundlage: Richards 2015; Tavtigian 2020; ClinGen SVI (PVS1-Entscheidungsbaum nach Abou Tayoun 2018, BA1-Ausnahmen nach Ghosh 2018, PP3/BP4 nach Pejaver 2022, Spleißen nach Walker 2023); PM2 unter 0,002 % nach Festlegung der Fachperson.', 'Softwarevorschlag – fachliche Prüfung erforderlich.');
   return L.join('\n');
 }
 function statusText(s) {
@@ -659,7 +728,7 @@ function statusText(s) {
 
 const API = {
   ENGINE_VERSION, REGELWERK, STANDARD, LV, PTS, MISS, LOF, INFR, CSQ, INH, TOPICS, CRIT, C, staerken, KLASSEN, GRP, GNAME,
-  BA1_AUSNAHMEN, ba1Ausnahme, KONFLIKTE,
+  BA1_AUSNAHMEN, ba1Ausnahme, KONFLIKTE, PVS1_BAUM, pvs1Art, pvs1Baum, FESTLEGUNG,
   parseVcf, parseHgvs, vepInput, pruefeAllel, alleleId, parseAlleleId, kuerze, normalisiereMitReferenz,
   waehleTranskript, werteVepAus, werteClinvarAus, clinvarSuchbegriffe, werteClinvarNcbiAus, spdiSchluessel, allelSchluessel, clinvarText, werteGnomadAus, werteAbdeckungAus,
   neuerFall, wert, quelle, sicht, regeln, wirksam, konflikte, punkte, klasseAusPunkten, regeln2015, bewerten,

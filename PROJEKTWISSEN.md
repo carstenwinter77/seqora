@@ -45,6 +45,5 @@ Eine Web-App, mit der man genetische Sequenzvarianten nach den ACMG/AMP-Leitlini
 ## Offene Punkte / nächste Schritte
 - Die lokale Datenabfrage (VEP, gnomAD) am Mac testen.
 - Das Linkformat für Franklin prüfen (aktuell …/clinical-db/variant/snp/chr17-…-hg38).
-- PVS1-Entscheidungsbaum als geführte Fragen ausbauen.
-- Genspezifische ClinGen-Regeln (VCEP) einbinden.
+- Genspezifische Regeln von ClinGen (VCEP) und CANVIG-UK für alle Gene einbinden, wo vorhanden (Wunsch der Fachperson, 10.12.2026).
 - Optional: API-Zugang für Franklin und VarSome, Fragen an die Leitlinien mit Zitat.

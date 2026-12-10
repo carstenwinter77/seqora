@@ -32,8 +32,8 @@ pathogen, wahrscheinlich pathogen, VUS, wahrscheinlich benigne, benigne.
 | BS1 | FAF95 über einem **selbst gesetzten** krankheitsspezifischen Grenzwert, Erkrankung angegeben | Vorschlag |
 | PP3 / BP4 | REVEL nach Pejaver 2022: ≥ 0,932 stark, ≥ 0,773 moderat, ≥ 0,644 unterstützend; ≤ 0,290 / 0,183 / 0,016 für BP4 | Vorschlag |
 | PP3 / BP4 / BP7 | SpliceAI nach Walker 2023 (nur mit allen vier Δ-Werten): ≥ 0,2 PP3; ≤ 0,1 BP4 bzw. BP7. Widersprechen sich REVEL und SpliceAI, wird nichts vorgeschlagen | Vorschlag |
-| PM2 | fehlt in gnomAD (mit Abdeckung) bzw. rezessiv und sehr selten | nur Hinweis |
-| PVS1 | Nullvariante laut VEP – Stärke nach PVS1-Entscheidungsbaum | nur Hinweis |
+| PM2 | unter 0,002 % in gnomAD oder fehlt (mit Abdeckungsdaten); entfällt bei zwei benignen Kriterien | Vorschlag (unterstützend) |
+| PVS1 | Nullvariante laut VEP – Stärke aus den beantworteten Fragen des PVS1-Entscheidungsbaums | Vorschlag nach Entscheidungsbaum, sonst Hinweis |
 | PM4 | In-frame-Indel, Stop-Verlust | nur Hinweis |
 | BS2 | Homozygote in gnomAD | nur Hinweis |
 
@@ -98,9 +98,9 @@ Abgefragt werden `rest.ensembl.org` und `gnomad.broadinstitute.org`. Erkrankung,
 - Nur **GRCh38**. Positionen aus hg19/GRCh37 vorher umrechnen.
 - Nur kleine Varianten (SNV, kleine Indels). Keine CNVs, keine Strukturvarianten, keine mitochondrialen Varianten.
 - Werte gelten für das **MANE-Select-Transkript**. Wer ein anderes Transkript eingibt, bekommt einen Hinweis.
-- Bei „fehlt in gnomAD“ zeigt die App die mittlere Abdeckung an der Position; eine Mindestabdeckung ist nicht festgelegt (Fachentscheidung offen), deshalb kein automatisches PM2.
+- PM2-Grenzwert 0,002 % und „PM2 entfällt bei zwei benignen Kriterien“ sind Festlegungen der Fachperson (10.12.2026). Bei „fehlt in gnomAD“ zeigt die App die mittlere Abdeckung an der Position; eine Mindestabdeckung ist noch nicht festgelegt.
 - SpliceAI und REVEL stammen aus der Vorberechnung von Ensembl. Bei größeren Indels fehlen sie oft.
-- PVS1 erscheint nur als Hinweis; die Abstufung nach dem Entscheidungsbaum (Abou Tayoun 2018) erfolgt manuell.
+- Der PVS1-Entscheidungsbaum (Abou Tayoun 2018) deckt Nonsense, Frameshift, Spleißstellen ±1/2 und Start-Verlust ab, nicht Exon-Deletionen oder -Duplikationen.
 - Keine genspezifischen Regeln der ClinGen-Expertengremien (VCEP). Krankheitsabhängige Schwellen (BS1, PM2) werden deshalb nicht automatisch angewendet.
 - Die App liefert einen Vorschlag und ist nicht klinisch validiert.
 - Die öffentlichen Dienste können langsam sein oder kurz ausfallen. Dann zeigt die App einen Fehler, und man kann die Werte von Hand eintragen.
@@ -109,9 +109,8 @@ Abgefragt werden `rest.ensembl.org` und `gnomad.broadinstitute.org`. Erkrankung,
 
 ## Offene Punkte
 
-- PVS1-Entscheidungsbaum als geführte Fragen.
-- Genspezifische ClinGen-Regeln (VCEP) als versionierte Profile einbinden.
-- Mindestabdeckung für PM2 festlegen (Fachentscheidung).
+- Genspezifische Regeln von ClinGen (VCEP) und CANVIG-UK für alle Gene, wo vorhanden, als versionierte Profile einbinden (Wunsch der Fachperson).
+- Mindestabdeckung für PM2, Widerspruchsregel 2015 und BA1-Kennzahl (Rückfragen an die Fachperson).
 - Optional: API-Zugang für Franklin und VarSome; Fragen an die Leitlinien mit Zitat.
 - Regelwerk austauschbar halten (ACMG/AMP Version 4 ist angekündigt).
 

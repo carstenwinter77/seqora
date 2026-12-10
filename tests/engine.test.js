@@ -356,3 +356,71 @@ test('ClinVar (NCBI) ohne bestätigte Variante: nur Kandidaten mit exakt gleiche
   assert.equal(E.werteClinvarNcbiAus(j, null, 'BRCA2:c.181T>G').status, 'nicht_gefunden');
   assert.equal(E.werteClinvarNcbiAus({ foo: 1 }, BRCA, '').status, 'fehler');
 });
+
+// ---------- Antworten der Fachperson (10.12.2026) ----------
+const cov30 = { exome: { mean: 30 }, genome: { mean: 31 } };
+test('PM2: fehlt in gnomAD mit Abdeckungsdaten → PM2 unterstützend als Vorschlag, Abdeckung als Hinweis', () => {
+  const f = fallMit({ gn: { status: 'nicht_gefunden', abdeckung: cov30 } });
+  const r = E.regeln(f);
+  assert.equal(r.vorschlaege.PM2.lvl, 'P');
+  assert.match(r.vorschlaege.PM2.why, /0,002 %/);
+  assert.ok(r.beobachtungen.some(o => o.id === 'PM2' && /Mindestabdeckung/.test(o.text)));
+});
+test('PM2: Gruppenfrequenz unter 0,002 % → Vorschlag; darüber oder unbestätigt → keiner', () => {
+  const g = af => gnOk({ af, faf: af, grpmax: { id: 'nfe', ac: 1, an: 100000, af } });
+  assert.equal(E.regeln(fallMit({ gn: g(0.00001) })).vorschlaege.PM2.lvl, 'P');
+  assert.equal(E.regeln(fallMit({ gn: g(0.00002) })).vorschlaege.PM2, undefined, 'Grenzwert selbst zählt nicht');
+  assert.equal(E.regeln(fallMit({ gn: g(0.001) })).vorschlaege.PM2, undefined);
+  const u = fallMit({ gn: g(0.00001) }); u.status = 'entwurf';
+  assert.equal(E.regeln(u).vorschlaege.PM2, undefined);
+});
+test('PM2 entfällt bei zwei benignen Kriterien, mit Vermerk im Bericht', () => {
+  const f = fallMit({ gn: { status: 'nicht_gefunden', abdeckung: cov30 } });
+  f.entscheidungen = { BP4: { lvl: 'P' } };
+  assert.equal(E.bewerten(f).wirksam.PM2, 'P', 'ein benignes Kriterium: PM2 bleibt');
+  f.entscheidungen.BP7 = { lvl: 'P' };
+  const b = E.bewerten(f);
+  assert.equal(b.wirksam.PM2, undefined);
+  assert.ok(b.hinweise.some(h => /PM2 nicht gewertet.*BP4, BP7/.test(h)));
+  assert.match(E.bericht(f, b), /PM2 nicht gewertet, weil 2 benigne Kriterien/);
+  assert.equal(b.punkte.p, -2);
+});
+test('PVS1-Baum: Frameshift mit NMD im relevanten Transkript → PVS1 sehr stark', () => {
+  const f = fallMit({ csq: 'frameshift_variant' });
+  f.pvs1 = { mech: 'ja' };
+  let r = E.regeln(f);
+  assert.equal(r.vorschlaege.PVS1, undefined);
+  assert.ok(r.beobachtungen.some(o => o.id === 'PVS1' && /NMD/.test(o.text)), 'nennt die nächste Frage');
+  f.pvs1 = { mech: 'ja', nmd: 'ja', trx: 'ja' };
+  r = E.regeln(f);
+  assert.equal(r.vorschlaege.PVS1.lvl, 'VS');
+  assert.equal(r.vorschlaege.PVS1.quelle, 'pvs1-baum');
+  assert.match(E.bericht(f, E.bewerten(f)), /PVS1-Entscheidungsbaum[\s\S]*Ergebnis: PVS1 sehr stark/);
+});
+test('PVS1-Baum: Pfade nach Abou Tayoun 2018', () => {
+  const T = [
+    ['stop_gained', { mech: 'nein' }, 'off'],
+    ['stop_gained', { mech: 'ja', nmd: 'ja', trx: 'nein' }, 'off'],
+    ['stop_gained', { mech: 'ja', nmd: 'nein', krit: 'ja' }, 'S'],
+    ['stop_gained', { mech: 'ja', nmd: 'nein', krit: 'nein', haeufig: 'ja' }, 'off'],
+    ['stop_gained', { mech: 'ja', nmd: 'nein', krit: 'nein', haeufig: 'nein', anteil: 'ja' }, 'S'],
+    ['frameshift_variant', { mech: 'ja', nmd: 'nein', krit: 'nein', haeufig: 'nein', anteil: 'nein' }, 'M'],
+    ['splice_donor_variant', { mech: 'ja', spl: 'nmd', trx: 'ja' }, 'VS'],
+    ['splice_acceptor_variant', { mech: 'ja', spl: 'inframe', krit: 'ja' }, 'S'],
+    ['splice_donor_variant', { mech: 'ja', spl: 'kein_nmd', krit: 'nein', haeufig: 'nein', anteil: 'nein' }, 'M'],
+    ['start_lost', { mech: 'ja', start: 'ja' }, 'off'],
+    ['start_lost', { mech: 'ja', start: 'nein', oberhalb: 'ja' }, 'M'],
+    ['start_lost', { mech: 'ja', start: 'nein', oberhalb: 'nein' }, 'P']
+  ];
+  for (const [csq, a, soll] of T) assert.equal(E.pvs1Baum(csq, a).lvl, soll, csq + ' ' + JSON.stringify(a));
+  assert.equal(E.pvs1Baum('missense_variant', { mech: 'ja' }).art, null);
+  assert.equal(E.pvs1Baum('stop_gained', {}).offen, 'mech');
+});
+test('PVS1-Baum: „nicht anwendbar“ bleibt Hinweis ohne Punkte; ohne VEP-Bestätigung kein Baum', () => {
+  const f = fallMit({ csq: 'stop_gained' }); f.pvs1 = { mech: 'nein' };
+  const r = E.regeln(f);
+  assert.equal(r.vorschlaege.PVS1, undefined);
+  assert.ok(r.beobachtungen.some(o => o.id === 'PVS1' && /nicht anwendbar/.test(o.text)));
+  const g = fallMit({ csq: 'stop_gained', csqSrc: 'eingabe' }); g.pvs1 = { mech: 'ja', nmd: 'ja', trx: 'ja' };
+  assert.equal(E.regeln(g).vorschlaege.PVS1, undefined);
+});
