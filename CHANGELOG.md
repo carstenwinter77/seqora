@@ -4,6 +4,10 @@ Neueste Version zuerst. **Regel:** Jede Änderung an der App wird hier und im Ar
 
 Versionsnummern: kleine Korrekturen erhöhen die letzte Stelle (0.5.0 → 0.5.1), neue Funktionen die mittlere (0.5.1 → 0.6.0).
 
+## 0.13.0 · 10.12.2026
+- Laborwitz des Tages oben rechts: jeden Tag ein anderer kurzer Witz rund um Variantenkuration, ACMG-Kriterien, Sequenzierung und Laboralltag. Die Sammlung umfasst über 570 eigene Witze, die sich erst wiederholen, wenn alle einmal gezeigt wurden. Bei Fragewitzen erscheint die Pointe auf „Auflösung“.
+- „Noch einer“ zeigt sofort einen weiteren Witz, × blendet ihn für heute aus. Im Zahnrad-Menü lässt sich der Laborwitz dauerhaft abschalten. Gespeichert wird nur in diesem Browser.
+
 ## 0.12.0 · 10.12.2026
 - Genspezifische Regeln der ClinGen-Expertengremien (VCEP): Gibt es für das Gen eine Spezifikation im ClinGen-Register (CSpec), lädt die App sie nach dem Auflösen automatisch. Der Variantenkopf nennt das Profil mit Version und Link.
 - Mit Profil gelten die vom VCEP vorgesehenen Stärken: Vorschläge werden darauf begrenzt, nicht anwendbare Kriterien werden nicht vorgeschlagen. Eine Wertung außerhalb des Profils braucht eine Begründung. Die Grenzwerte für BA1, BS1 und PM2 übernimmt die App, wenn sie im VCEP-Text eindeutig stehen. Manuell gesetzte Grenzwerte gehen weiter vor.

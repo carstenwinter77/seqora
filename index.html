@@ -369,6 +369,8 @@ details{margin-top:20px}
     <button class="chip" id="zPlus" aria-label="Größer">A+</button>
     <button class="chip" id="zReset">Zurücksetzen</button>
   </div>
+  <div class="lab" id="lab-witz">Laborwitz des Tages</div>
+  <div class="chips" id="witzChips" role="radiogroup" aria-labelledby="lab-witz"></div>
   <div class="lab">Über Seqora</div>
   <p style="margin:0"><span id="setVer">Version</span> · <button type="button" class="linkbtn" data-log>Änderungsprotokoll</button></p>
   <p class="hint">Wird nur in diesem Browser gespeichert. Tastatur: Strg/Cmd + Plus/Minus vergrößert zusätzlich die ganze Seite.</p>
@@ -803,6 +805,7 @@ applySet();
 // REGEL: Jede Änderung an der App bekommt hier oben einen neuen Eintrag (neueste zuerst)
 // und denselben Eintrag in CHANGELOG.md. Auch umgesetzte Vorschläge aus „Änderung vorschlagen“.
 const CHANGELOG=[
+ {v:'0.13.0',d:'10.12.2026',items:['Laborwitz des Tages oben rechts: jeden Tag ein anderer kurzer Witz rund um Variantenkuration, ACMG-Kriterien, Sequenzierung und Laboralltag. Die Sammlung umfasst über 570 eigene Witze, die sich erst wiederholen, wenn alle einmal gezeigt wurden. Bei Fragewitzen erscheint die Pointe auf „Auflösung“.','„Noch einer“ zeigt sofort einen weiteren Witz, × blendet ihn für heute aus. Im Zahnrad-Menü lässt sich der Laborwitz dauerhaft abschalten. Gespeichert wird nur in diesem Browser.']},
  {v:'0.12.0',d:'10.12.2026',items:['Genspezifische Regeln der ClinGen-Expertengremien (VCEP): Gibt es für das Gen eine Spezifikation im ClinGen-Register (CSpec), lädt die App sie nach dem Auflösen automatisch. Der Variantenkopf nennt das Profil mit Version und Link.','Mit Profil gelten die vom VCEP vorgesehenen Stärken: Vorschläge werden darauf begrenzt, nicht anwendbare Kriterien werden nicht vorgeschlagen. Eine Wertung außerhalb des Profils braucht eine Begründung. Die Grenzwerte für BA1, BS1 und PM2 übernimmt die App, wenn sie im VCEP-Text eindeutig stehen. Manuell gesetzte Grenzwerte gehen weiter vor.','Bei jedem Kriterium steht der Originaltext des VCEP (englisch). Unter „Profil anzeigen“ lässt sich das Profil für einen Fall abschalten oder eine andere Spezifikation desselben Gens wählen. Der Bericht nennt Profil, Version und Link.','Die Profile werden wöchentlich aus dem CSpec-Register geholt (GitHub Action „VCEP-Profile aktualisieren“) und kommen als Pull Request zur Prüfung. CANVIG-UK folgt in einem nächsten Schritt.']},
  {v:'0.11.0',d:'10.12.2026',items:['Antworten der Fachperson umgesetzt: PM2 (unterstützend) wird jetzt vorgeschlagen, wenn die Variante in gnomAD unter 0,002 % liegt oder fehlt (bei fehlender Variante nur mit Abdeckungsdaten). Die Abdeckung wird angezeigt; eine Mindestabdeckung ist noch nicht festgelegt.','Treffen zwei oder mehr benigne Kriterien zu, wird PM2 nicht gewertet. Das steht als Vermerk in der Ergebnisleiste und im Bericht.','PVS1-Entscheidungsbaum (Abou Tayoun 2018) als geführte Fragen in der Zeile PVS1: Krankheitsmechanismus, NMD, relevantes Transkript, entscheidende Region, Anteil des Proteins, bei Spleißvarianten die Folge für den Leserahmen, bei Start-Verlust alternative Startcodons. Das Ergebnis wird als Vorschlag mit Begründung übernommen, die Antworten stehen im Bericht.','„Fragen an die Fachperson“ enthält drei Rückfragen zu dem, was noch offen ist (Mindestabdeckung für PM2, Widerspruchsregel 2015, Kennzahl für BA1).']},
  {v:'0.10.0',d:'10.12.2026',items:['Fehlende ClinVar-Treffer: Findet Ensembl keinen ClinVar-Eintrag, sucht die App jetzt direkt bei ClinVar (NCBI) – mit der eingegebenen Bezeichnung (Gen oder NM-Nummer mit c.-Angabe, auch ohne Transkriptversion), der Bezeichnung laut Ensembl und der GRCh38-Position. Übernommen wird nur ein Eintrag für genau dasselbe Allel (Abgleich über die SPDI von ClinVar); mehrere Einträge werden alle angezeigt, keiner wird ausgewählt.','Die ClinVar-Karte zeigt Einstufung, VCV-Nummer, Reviewstatus, Datum und Erkrankung mit Link. Lässt sich die Variante nicht bestätigen, werden ClinVar-Einträge mit genau der eingegebenen Bezeichnung nur als Hinweis gelistet. Gesendet wird nur die Variante.']},
@@ -838,5 +841,7 @@ zeigeFall();update();renderHist();
 </script>
 <script src="vorschlag.js" defer></script>
 <script src="fragen.js" defer></script>
+<script src="witze.js" defer></script>
+<script src="witz.js" defer></script>
 </body>
 </html>
